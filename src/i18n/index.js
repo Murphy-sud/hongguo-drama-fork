@@ -43,7 +43,7 @@ export function getLanguage() { return language; }
 function refresh() {
   language = resolveLanguage(preference, locale);
   document.documentElement.lang = language;
-  document.title = language === 'en' ? 'Hongguo Drama' : language === 'zh-TW' ? '紅果短劇' : language === 'vi' ? 'Hồng Quả' : '红果短剧';
+  document.title = language === 'en' ? 'Murphy Drama' : language === 'zh-TW' ? 'Murphy短劇' : language === 'vi' ? 'Murphy Drama' : 'Murphy短剧';
   for (const listener of listeners) listener();
   try {
     Promise.resolve(window.electronAPI?.setInterfaceLanguage?.(language)).catch(() => {});

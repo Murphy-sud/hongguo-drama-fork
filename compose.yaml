@@ -1,4 +1,4 @@
-# Hongguo Drama 9.4 release source; Docker is not a 9.4 Release attachment.
+# Murphy Drama: Windows desktop fork; Docker server source retained from upstream.
 services:
   hongguo:
     image: hongguo-drama:9.4

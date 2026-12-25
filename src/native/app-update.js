@@ -1,5 +1,5 @@
-const RELEASES_URL = 'https://github.com/jackotom/hongguo-drama/releases';
-const DOWNLOAD_PAGE_URL = 'https://jaoktom.cv/';
+const RELEASES_URL = 'https://github.com/Murphy-sud/murphy-drama/releases';
+const DOWNLOAD_PAGE_URL = 'https://github.com/Murphy-sud/murphy-drama/releases/latest';
 
 function versionParts(value) {
   const match = /^v?(\d+)\.(\d+)(?:\.(\d+))?$/.exec(String(value || ''));

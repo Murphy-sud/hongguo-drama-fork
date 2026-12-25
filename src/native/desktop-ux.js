@@ -37,7 +37,7 @@ function clampOpacity(value) {
   return Math.max(MIN_OPACITY, Math.min(MAX_OPACITY, Math.round(num * 100) / 100));
 }
 
-function sanitizeFilenamePart(value, fallback = '红果短剧') {
+function sanitizeFilenamePart(value, fallback = 'Murphy短剧') {
   const text = String(value || '')
     .replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ')
     .replace(/\s+/g, ' ')
@@ -116,7 +116,7 @@ function createDesktopUxController({
   onPortraitFitApply = null,
   onPortraitFitRestore = null,
   iconPath = '',
-  appTitle = '红果短剧',
+  appTitle = 'Murphy短剧',
   getAppTitle = null,
 }) {
   let opacity = MAX_OPACITY;
@@ -175,10 +175,10 @@ function createDesktopUxController({
 
   function currentAppTitle() {
     if (typeof getAppTitle === 'function') return getAppTitle(interfaceLanguage) || appTitle;
-    if (appTitle === '红果短剧') {
-      if (interfaceLanguage === 'en') return 'Hongguo Drama';
-      if (interfaceLanguage === 'zh-TW') return '紅果短劇';
-      if (interfaceLanguage === 'vi') return 'Hồng Quả';
+    if (appTitle === 'Murphy短剧') {
+      if (interfaceLanguage === 'en') return 'Murphy Drama';
+      if (interfaceLanguage === 'zh-TW') return 'Murphy短劇';
+      if (interfaceLanguage === 'vi') return 'Murphy Drama';
     }
     return appTitle;
   }
@@ -506,13 +506,13 @@ function createDesktopUxController({
       try { baseDir = app?.getPath?.('downloads') || app?.getPath?.('userData') || ''; } catch {}
     }
     if (!baseDir) throw new Error('无法定位本机图片保存目录');
-    const dir = path.join(baseDir, '红果短剧截图');
+    const dir = path.join(baseDir, 'Murphy短剧截图');
     await fsp.mkdir(dir, { recursive: true });
     const nowDate = new Date();
     const pad = (n, len = 2) => String(n).padStart(len, '0');
     screenshotSeq = (screenshotSeq + 1) % 1000;
     const stamp = `${nowDate.getFullYear()}${pad(nowDate.getMonth() + 1)}${pad(nowDate.getDate())}-${pad(nowDate.getHours())}${pad(nowDate.getMinutes())}${pad(nowDate.getSeconds())}-${pad(nowDate.getMilliseconds(), 3)}${screenshotSeq ? `-${screenshotSeq}` : ''}`;
-    const titlePart = sanitizeFilenamePart(seriesTitle, '红果短剧');
+    const titlePart = sanitizeFilenamePart(seriesTitle, 'Murphy短剧');
     const epPart = Number(vidIndex) > 0 ? `-第${Math.floor(Number(vidIndex))}集` : '';
     const fileName = `${titlePart}${epPart}-${stamp}.png`;
     const filePath = path.join(dir, fileName);

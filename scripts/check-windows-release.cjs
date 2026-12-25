@@ -293,7 +293,7 @@ async function realFootage(mediaDir, ffmpeg, ffprobe, dataFile) {
   }
   const info = await evaluate('window.electronAPI.getAppInfo()');
   assert.equal(info.version, pkg.version); assert.equal(info.platform, 'win32');
-  assert.equal(await evaluate('document.title'), /^zh/i.test(info.systemLocale) ? '红果短剧' : 'Hongguo Drama');
+  assert.equal(await evaluate('document.title'), /^zh/i.test(info.systemLocale) ? 'Murphy短剧' : 'Murphy Drama');
   await evaluate(`(async () => {
     localStorage.setItem('hongguo:language', 'zh-CN');
     window.dispatchEvent(new StorageEvent('storage', { key: 'hongguo:language' }));

@@ -931,7 +931,7 @@ function SettingsPage({ active = true, preview = false, appInfo = null, wakeRegi
         {preview ? <>
         <div className="settings-group">
           <span className="settings-label">{t("独立预览")}</span>
-          <p className="settings-hint">{t("预览数据独立保存，不接收正式版更新，不会覆盖已安装的红果短剧。")}</p>
+          <p className="settings-hint">{t("预览数据独立保存，不接收正式版更新，不会覆盖已安装的 Murphy短剧。")}</p>
         </div>
         </> : <>
         <div className="settings-group">

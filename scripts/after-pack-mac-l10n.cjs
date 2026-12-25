@@ -4,12 +4,12 @@ const { execFileSync } = require('node:child_process');
 
 // macOS 各語系對應的 App 顯示名稱（需搭配 LSHasLocalizedDisplayName 讓 Finder/Dock 生效）
 const LOCALIZED_NAMES = {
-  zh_TW: '紅果短劇',
-  'zh-Hant': '紅果短劇',
-  zh_CN: '红果短剧',
-  'zh-Hans': '红果短剧',
-  en: 'Hongguo Drama',
-  vi: 'Hồng Quả',
+  zh_TW: 'Murphy短劇',
+  'zh-Hant': 'Murphy短劇',
+  zh_CN: 'Murphy短剧',
+  'zh-Hans': 'Murphy短剧',
+  en: 'Murphy Drama',
+  vi: 'Murphy Drama',
 };
 
 function ensurePlistLocalization(plistPath, locales) {

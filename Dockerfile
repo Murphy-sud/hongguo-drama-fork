@@ -1,4 +1,4 @@
-# Hongguo Drama 9.6: release target source.
+# Murphy Drama: Windows desktop fork; Docker server source retained from upstream.
 FROM node:22-bookworm-slim
 WORKDIR /app
 ENV NODE_ENV=production PORT=3000 DATA_DIR=/data DOWNLOAD_DIR=/downloads

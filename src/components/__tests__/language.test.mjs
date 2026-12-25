@@ -136,21 +136,21 @@ test('language changes update the native bridge; bridge failure cannot undo UI o
   await Promise.resolve();
   assert.equal(language.getLanguage(), 'en');
   assert.equal(document.documentElement.lang, 'en');
-  assert.equal(document.title, 'Hongguo Drama');
+  assert.equal(document.title, 'Murphy Drama');
   assert.equal(values.get('hongguo:language'), 'en');
   assert.deepEqual(calls, ['zh-CN', 'en']);
   assert.equal(language.t('《{0}》第 {1} 集', ['重生  {1}', 7]), '“重生  {1}” · Episode 7');
   language.setLanguagePreference('zh-TW');
   assert.equal(language.getLanguage(), 'zh-TW');
   assert.equal(document.documentElement.lang, 'zh-TW');
-  assert.equal(document.title, '紅果短劇');
+  assert.equal(document.title, 'Murphy短劇');
   assert.equal(language.t('画中画'), '子母畫面');
   assert.equal(language.t('下载目录'), '下載資料夾');
   assert.equal(language.t('正在下载更低质量片源：{0}（原选 {1}）', ['720P', '1080P']), '正在下載較低畫質片源：720P（原選 1080P）');
   language.setLanguagePreference('vi');
   assert.equal(language.getLanguage(), 'vi');
   assert.equal(document.documentElement.lang, 'vi');
-  assert.equal(document.title, 'Hồng Quả');
+  assert.equal(document.title, 'Murphy Drama');
   assert.equal(language.t('下载目录'), 'Thư mục tải');
   assert.equal(language.translateMetric('5837万'), '58,4 triệu');
   assert.equal(language.translateMetric('1.2亿赞'), '120 triệu lượt thích');
@@ -160,7 +160,7 @@ test('language changes update the native bridge; bridge failure cannot undo UI o
   language.setLanguagePreference('zh-CN');
   assert.equal(language.translateMetric('5837万'), '5837万');
   assert.equal(language.t('第 {0} 页', [1]), '第 1 页');
-  assert.equal(document.title, '红果短剧');
+  assert.equal(document.title, 'Murphy短剧');
 });
 
 test('Traditional Chinese dictionary covers all English keys and templates with Taiwan localized terms', () => {

@@ -129,7 +129,7 @@ function buildSanitizedDiagnosticsContext(input = {}) {
 function buildStrategyRepairPrompt(context, { allowTools = false, maxTurns = DEFAULT_MAX_TURNS } = {}) {
   const schema = sourcePolicy.getPolicySchema();
   const baseRules = [
-    '你是红果短剧桌面端的「播放诊断与动态取源策略修复」专家。',
+    '你是 Murphy短剧桌面端的「播放诊断与动态取源策略修复」专家。',
     '你拥有编写新取源策略与自定义响应提取规则的能力，禁止输出无关闲聊或可执行代码。',
     '策略规范（v2，超出即被校验拦截）：',
     `1. 路由 id 可选 7 条内置路由（${schema.routeIds.join(', ')}）或新增自定义路由（格式 custom_<a-z0-9_->，如 custom_api_v2），总数最多 ${schema.maxRoutes} 条。`,
@@ -179,7 +179,7 @@ function buildExternalAiPrompt(context) {
   const schema = sourcePolicy.getPolicySchema();
   const safeContext = buildSanitizedDiagnosticsContext(context);
   return [
-    '请帮我为「红果短剧桌面端」分析当前取源状态，并生成一份可直接导入软件的取源策略 JSON（支持 v2 自定义路由与响应提取）。',
+    '请帮我为「Murphy短剧桌面端」分析当前取源状态，并生成一份可直接导入软件的取源策略 JSON（支持 v2 自定义路由与响应提取）。',
     '',
     '【必须严格遵守的安全规范（超出即被软件拦截）】',
     '1. 最外层必须是一个 JSON 对象，包含 `label`（策略名称）、`summary`（简短说明）和 `routes`（路由数组，最多 12 条）。',

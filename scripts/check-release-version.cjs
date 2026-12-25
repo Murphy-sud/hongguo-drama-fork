@@ -87,7 +87,7 @@ for (const current of ['5.0', '5.0.0']) {
     assert.equal(availableRelease({ tag_name: tag }, current), null, `${current} equals ${tag}`);
   }
 }
-for (const artifact of [pkg.build.artifactName, pkg.build.portable.artifactName, pkg.build.nsis.artifactName, pkg.build.linux.artifactName]) {
+for (const artifact of [pkg.build.artifactName, pkg.build.portable.artifactName, pkg.build.nsis.artifactName]) {
   assert(artifact.includes(`-${publicVersion}-`), 'Download filenames must contain the two-part release version');
   assert(!artifact.includes('${version}'), 'Raw internal versions must not leak into download filenames');
 }

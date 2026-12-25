@@ -1,7 +1,7 @@
 {
-  "name": "hongguo-downloader",
+  "name": "murphy-drama",
   "version": "10.4.3",
-  "description": "红果短剧播放与下载",
+  "description": "Murphy短剧播放与下载（Windows 桌面版，基于红果短剧开源项目）",
   "main": "main.js",
   "license": "GPL-3.0",
   "scripts": {
@@ -16,17 +16,13 @@
     "build:installer": "npm run build:react && electron-builder --win nsis --x64 --publish never",
     "pack": "electron-builder --dir",
     "zip": "node scripts/make-zip.js",
-    "setup:ffmpeg:mac": "node scripts/setup-ffmpeg-mac.js",
-    "build:mac": "node scripts/setup-ffmpeg-mac.js arm64 x64 && npm run build:react && electron-builder --mac dmg zip --arm64 --x64 --publish never",
-    "build:mac:dir": "node scripts/setup-ffmpeg-mac.js arm64 x64 && npm run build:react && electron-builder --mac --arm64 --x64 --dir --publish never",
     "test": "node scripts/test.cjs",
     "lint": "node scripts/check-code-hygiene.cjs",
     "test:source-pack": "node scripts/source-pack-check.cjs",
     "setup:software": "node scripts/setup-software-player.cjs",
     "setup:sdk:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-sdk-playback-win.ps1",
     "predev": "npm run setup:software",
-    "prebuild:react": "npm run setup:software",
-    "build:linux": "npm run build:react && node scripts/check-linux-media.cjs && electron-builder --linux AppImage --x64 --publish never"
+    "prebuild:react": "npm run setup:software"
   },
   "dependencies": {
     "axios": "1.20.0",
@@ -54,17 +50,16 @@
     "source-map-js": "1.2.2"
   },
   "build": {
-    "appId": "io.github.jackotom.hongguo-drama-mac",
-    "productName": "红果短剧",
+    "appId": "io.github.murphy-sud.murphy-drama",
+    "productName": "Murphy短剧",
     "protocols": [
       {
-        "name": "Hongguo Drama",
+        "name": "Murphy Drama",
         "schemes": [
           "hongguo-drama"
         ]
       }
     ],
-    "afterPack": "scripts/after-pack-mac-l10n.cjs",
     "directories": {
       "output": "dist"
     },
@@ -86,7 +81,7 @@
       "build/icon.png",
       "build/sdk-playback/**/*"
     ],
-    "artifactName": "hongguo-downloader-10.4.3-${os}-${arch}.${ext}",
+    "artifactName": "murphy-drama-10.4.3-${os}-${arch}.${ext}",
     "win": {
       "files": [
         "build/sdk-playback/win32-${arch}/hongguo-sdk-playback.exe"
@@ -140,132 +135,13 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "红果短剧下载器",
-      "artifactName": "hongguo-downloader-10.4.3-win-x64-setup.${ext}"
-    },
-    "mac": {
-      "files": [
-        "build/sdk-playback/darwin-${arch}/hongguo-sdk-playback"
-      ],
-      "target": [
-        {
-          "target": "dmg",
-          "arch": [
-            "arm64",
-            "x64"
-          ]
-        },
-        {
-          "target": "zip",
-          "arch": [
-            "arm64",
-            "x64"
-          ]
-        }
-      ],
-      "category": "public.app-category.video",
-      "icon": "build/icon.png",
-      "identity": "-",
-      "hardenedRuntime": false,
-      "gatekeeperAssess": false,
-      "notarize": false,
-      "minimumSystemVersion": "13.0",
-      "extraResources": [
-        {
-          "from": "build/ffmpeg/darwin-${arch}",
-          "to": "bin",
-          "filter": [
-            "ffmpeg",
-            "ffprobe",
-            "librempeg"
-          ]
-        },
-        {
-          "from": "build/ffmpeg",
-          "to": "bin",
-          "filter": [
-            "COPYING.*",
-            "LICENSE.md",
-            "MACOS-*.txt",
-            "LIBREMPEG-*"
-          ]
-        },
-        {
-          "from": "LICENSE",
-          "to": "LICENSE.txt"
-        },
-        {
-          "from": "NOTICE",
-          "to": "NOTICE.txt"
-        },
-        {
-          "from": "THIRD-PARTY-NOTICES.md",
-          "to": "THIRD-PARTY-NOTICES.md"
-        },
-        {
-          "from": "build/app-update.yml",
-          "to": "app-update.yml"
-        }
-      ],
-      "binaries": [
-        "Contents/Resources/bin/ffmpeg",
-        "Contents/Resources/bin/ffprobe",
-        "Contents/Resources/bin/librempeg"
-      ]
+      "shortcutName": "Murphy短剧下载器",
+      "artifactName": "murphy-drama-10.4.3-win-x64-setup.${ext}"
     },
     "publish": {
       "provider": "github",
-      "owner": "jackotom",
-      "repo": "hongguo-drama"
-    },
-    "linux": {
-      "target": [
-        {
-          "target": "AppImage",
-          "arch": [
-            "x64"
-          ]
-        }
-      ],
-      "category": "AudioVideo",
-      "icon": "build/icon.png",
-      "executableName": "hongguo-drama",
-      "extraResources": [
-        {
-          "from": "build/ffmpeg/linux-${arch}",
-          "to": "bin",
-          "filter": [
-            "ffmpeg",
-            "ffprobe",
-            "librempeg",
-            "COPYING.*",
-            "LICENSE.md",
-            "*-LICENSE.txt",
-            "LIBREMPEG-*",
-            "LINUX-*"
-          ]
-        },
-        {
-          "from": "LICENSE",
-          "to": "LICENSE.txt"
-        },
-        {
-          "from": "NOTICE",
-          "to": "NOTICE.txt"
-        },
-        {
-          "from": "THIRD-PARTY-NOTICES.md",
-          "to": "THIRD-PARTY-NOTICES.md"
-        }
-      ],
-      "syncDesktopName": true,
-      "artifactName": "hongguo-downloader-10.4.3-linux-x64.${ext}",
-      "extraFiles": [
-        {
-          "from": "build/linux-AppRun.sh",
-          "to": "AppRun"
-        }
-      ]
+      "owner": "Murphy-sud",
+      "repo": "murphy-drama"
     },
     "appImage": {
       "executableArgs": []
@@ -274,8 +150,7 @@
   "engines": {
     "node": ">=22.12"
   },
-  "desktopName": "hongguo-drama.desktop",
-  "homepage": "https://github.com/jackotom/hongguo-drama",
-  "bugs": "https://github.com/jackotom/hongguo-drama/issues"
+  "desktopName": "murphy-drama.desktop",
+  "homepage": "https://github.com/Murphy-sud/murphy-drama",
+  "bugs": "https://github.com/Murphy-sud/murphy-drama/issues"
 }
-

@@ -382,9 +382,9 @@ export default function App({ platformPages = {} }) {
     <div className={`app-layout ${mobile ? 'platform-android' : ''} ${!mobile && sidebarCollapsed ? 'sidebar-collapsed' : ''} ${stealthMode ? 'stealth-mode' : ''} ${isMac ? 'platform-mac' : ''} ${page === 'immersive' ? 'immersive-page' : ''} layout-${layout} ${page === 'player' ? 'player-focused' : ''} ${borderless && page === 'player' && layout === 'portrait' ? 'player-borderless' : ''}`}>
       <aside className="sidebar" aria-label={t("主导航")}>
         <div className="sidebar-window-drag" aria-hidden="true" />
-        <div className="sidebar-brand" title={t(appInfo?.appName || '红果短剧')}>
+        <div className="sidebar-brand" title={t(appInfo?.appName || 'Murphy短剧')}>
           <div className="logo"><Play size={21} /></div>
-          <div className="sidebar-brand-copy"><div className="brand-text">{t(appInfo?.appName || '红果短剧')}</div><div className="brand-sub">{t(appInfo?.preview ? '独立体验 · 本机保存' : '每一集，都值得期待')}</div></div>
+          <div className="sidebar-brand-copy"><div className="brand-text">{t(appInfo?.appName || 'Murphy短剧')}</div><div className="brand-sub">{t(appInfo?.preview ? '独立体验 · 本机保存' : '每一集，都值得期待')}</div></div>
         </div>
         <nav className="sidebar-menu">
           {MENU.filter((item) => item.id !== 'settings').map((item) => {
@@ -502,7 +502,7 @@ export default function App({ platformPages = {} }) {
           {mobile ? <><button className="mobile-back btn btn-outline btn-sm" aria-label={t("返回上一页")} onClick={() => window.appBack?.()}>{t("返回")}</button><h1 className="toolbar-location">{t(currentPage?.label)}</h1></> : <span className="toolbar-location">{t(currentPage?.label)}</span>}
           {page === 'player' && layout === 'portrait' && <PageMenu items={MENU.filter((item) => item.id === 'settings' || !effectiveHiddenSidebarItems.has(item.id))} page={page} onNavigate={navigate} />}
           <div className="toolbar-actions">
-            <span className="toolbar-caption">{t(appInfo?.preview ? '功能预览' : '红果短剧')}</span>
+            <span className="toolbar-caption">{t(appInfo?.preview ? '功能预览' : 'Murphy短剧')}</span>
             {!mobile && (page === 'player' || page === 'immersive') && <button className="btn btn-outline btn-sm" onClick={() => { setEpisodesOpen(false); toggleStealth(true); }} title={t("小窗置顶播放并在支持的系统上跨虚拟桌面可见；鼠标移开时暂停隐藏，移回继续；Esc 退出")}>{t("小窗模式")}</button>}
             {!mobile && page === 'player' && layout === 'portrait' && <button className="btn btn-outline btn-sm portrait-episodes-toggle" aria-expanded={episodesOpen}
               aria-controls="player-episode-panel" onClick={() => setEpisodesOpen(open => !open)}>{t(episodesOpen ? '收起选集' : '选集')}</button>}

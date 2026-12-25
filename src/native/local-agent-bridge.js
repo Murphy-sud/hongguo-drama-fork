@@ -75,7 +75,7 @@ function readJsonBody(req) {
 function buildAgentInstructions(baseUrl, token) {
   const curlExample = `curl -sS -H "Authorization: Bearer ${token}" "${baseUrl}/v1/diagnostics"`;
   const promptTemplate = [
-    '你正在协助排查「红果短剧」桌面端的播放与取源策略异常。请仅通过以下受控本机桥接接口（127.0.0.1）读取脱敏诊断、探测上游并提交候选策略（支持 v2 自定义路由与响应提取）：',
+    '你正在协助排查「Murphy短剧」桌面端的播放与取源策略异常。请仅通过以下受控本机桥接接口（127.0.0.1）读取脱敏诊断、探测上游并提交候选策略（支持 v2 自定义路由与响应提取）：',
     `- Base URL: ${baseUrl}`,
     `- Authorization: Bearer ${token}`,
     '可用接口（5 个）：',
@@ -302,7 +302,7 @@ function createLocalAgentBridge({
           fingerprint: verified.fingerprint,
           shortFingerprint: verified.shortFingerprint,
           playback: verified.playback,
-          message: '候选策略已通过白名单与沙盒试播验证，请在红果短剧「播放诊断」页面点击确认应用。',
+          message: '候选策略已通过白名单与沙盒试播验证，请在 Murphy短剧「播放诊断」页面点击确认应用。',
         });
         return;
       }

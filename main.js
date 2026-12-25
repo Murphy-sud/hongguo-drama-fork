@@ -1,6 +1,6 @@
-// Hongguo Drama 9.6 release: desktop runtime; server entry is server/index.cjs.
+// Murphy Drama 10.4.3 fork: desktop runtime; server entry is server/index.cjs.
 /**
- * main.js - 红果短剧 9.6 下载器（独立版）主进程
+ * main.js - Murphy短剧（Windows 桌面版，基于红果短剧开源项目）主进程
  *
  * 功能：
  *   1. 红果短剧解析（分享链接 / series_id -> 全剧集列表）
@@ -13,7 +13,7 @@ const { app, BrowserWindow, BaseWindow, View, WebContentsView, globalShortcut, i
 const path = require('path');
 const IS_PREVIEW = require('./package.json').name === 'hongguo-experience-preview';
 if (IS_PREVIEW) {
-  app.setName('红果短剧预览');
+  app.setName('Murphy短剧预览');
   if (!app.commandLine.hasSwitch('user-data-dir')) {
     app.setPath('userData', path.join(app.getPath('appData'), 'hongguo-experience-preview'));
   }
@@ -130,7 +130,7 @@ for (const level of ['log', 'warn', 'error']) {
   console[level] = (...args) => write(...args.map(sanitizeLogValue));
 }
 
-const APP_TITLE = IS_PREVIEW ? '红果短剧预览' : '红果短剧';
+const APP_TITLE = IS_PREVIEW ? 'Murphy短剧预览' : 'Murphy短剧';
 const { createStealthController } = require('./src/native/stealth-window');
 const { DEFAULT_STEALTH_WAKE_REGION, validateStealthWakeRegion, normalizeStealthWakeRegion } = require('./src/native/stealth-region');
 const { createBossKeyController } = require('./src/native/boss-key');
@@ -1616,7 +1616,7 @@ function getSearchWindow(background = false) {
     width: 1100,
     height: 820,
     show: false,
-    title: '搜索 - 红果短剧',
+    title: '搜索 - Murphy短剧',
     autoHideMenuBar: true,
     webPreferences: {
       contextIsolation: true,
@@ -7616,7 +7616,7 @@ ipcMain.handle('sqlite-pending-flush', async (event) => {
 function applyInterfaceLanguage(language) {
   nativeLanguage = language;
   const label = (zhCN, en, zhTW = zhCN, vi = en) => language === 'en' ? en : language === 'zh-TW' ? zhTW : language === 'vi' ? vi : zhCN;
-  const appName = label(APP_TITLE, IS_PREVIEW ? 'Hongguo Drama Preview' : 'Hongguo Drama', IS_PREVIEW ? '紅果短劇預覽版' : '紅果短劇', IS_PREVIEW ? 'Hồng Quả (dùng thử)' : 'Hồng Quả');
+  const appName = label(APP_TITLE, IS_PREVIEW ? 'Murphy Drama Preview' : 'Murphy Drama', IS_PREVIEW ? 'Murphy短劇預覽' : 'Murphy短劇', IS_PREVIEW ? 'Murphy Drama (dùng thử)' : 'Murphy Drama');
   if (mainWindow && !mainWindow.isDestroyed()) mainWindow.setTitle?.(appName);
   if (typeof desktopUx !== 'undefined') desktopUx?.setInterfaceLanguage?.(language);
   if (process.platform !== 'darwin') return;
@@ -7741,7 +7741,7 @@ const desktopUx = createDesktopUxController({
     return state?.enabled ? state.accelerator : '';
   },
   getWindowLayout: () => windowLayout,
-  getAppTitle: (lang) => (lang === 'en' ? (IS_PREVIEW ? 'Hongguo Drama Preview' : 'Hongguo Drama') : lang === 'zh-TW' ? (IS_PREVIEW ? '紅果短劇預覽版' : '紅果短劇') : lang === 'vi' ? (IS_PREVIEW ? 'Hồng Quả (dùng thử)' : 'Hồng Quả') : APP_TITLE),
+  getAppTitle: (lang) => (lang === 'en' ? (IS_PREVIEW ? 'Murphy Drama Preview' : 'Murphy Drama') : lang === 'zh-TW' ? (IS_PREVIEW ? 'Murphy短劇預覽' : 'Murphy短劇') : lang === 'vi' ? (IS_PREVIEW ? 'Murphy Drama (dùng thử)' : 'Murphy Drama') : APP_TITLE),
   onPortraitFitApply: ({ previousBounds, previousLayout, bounds }) => {
     const win = mainWindow;
     if (!win || win.isDestroyed()) return;
@@ -8210,7 +8210,7 @@ if (hasSingleInstanceLock) app.whenReady().then(async () => {
         try {
           dialog.showMessageBox(mainWindow, {
             type: 'warning',
-            title: nativeText(`${APP_TITLE} 网络代理`, 'Hồng Quả - Proxy mạng'),
+            title: nativeText(`${APP_TITLE} 网络代理`, 'Murphy Drama - Proxy mạng'),
             message: nativeText('上次保存的代理配置无法生效，已临时使用直连启动。', 'Cấu hình proxy đã lưu không dùng được, tạm thời khởi động bằng kết nối trực tiếp.'),
             detail: nativeText(
               `自动续下载、追剧刷新和浏览页自动请求已暂停，避免绕过你设置的代理。${proxyStartup.fallbackError ? `\n临时直连也失败：${proxyStartup.fallbackError}` : ''}\n请在设置中修复代理，或明确关闭代理后保存。`,
@@ -8227,7 +8227,7 @@ if (hasSingleInstanceLock) app.whenReady().then(async () => {
   } catch (error) {
     console.error(`[Startup] ${startupStage}失败:`, safeErrorText(error?.message || String(error || '')));
     try {
-      dialog.showErrorBox(nativeText(`${APP_TITLE}启动失败`, 'Hồng Quả không khởi động được'), nativeText(`未能完成${startupStage}。请退出后重试；若仍失败，请将此提示反馈给开发者。已有资料不会被清空。`, 'Chưa khởi động xong. Hãy thoát rồi thử lại; nếu vẫn lỗi, hãy gửi thông báo này cho nhà phát triển. Dữ liệu hiện có không bị xóa.'));
+      dialog.showErrorBox(nativeText(`${APP_TITLE}启动失败`, 'Murphy Drama không khởi động được'), nativeText(`未能完成${startupStage}。请退出后重试；若仍失败，请将此提示反馈给开发者。已有资料不会被清空。`, 'Chưa khởi động xong. Hãy thoát rồi thử lại; nếu vẫn lỗi, hãy gửi thông báo này cho nhà phát triển. Dữ liệu hiện có không bị xóa.'));
     } finally { app.quit(); }
   }
 });

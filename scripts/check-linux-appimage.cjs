@@ -38,7 +38,7 @@ function safeDownloadFailure(value) {
     result.execution = emulated ? 'Linux x64 under QEMU on ARM host' : 'Linux x64';
     const folder = path.join(temp, 'squashfs-root');
     const launcher = fs.readFileSync(path.join(folder, 'AppRun'), 'utf8');
-    assert.match(launcher, /exec "\$APPDIR\/hongguo-drama" "\$@"/);
+    assert.match(launcher, /exec "\$APPDIR\/murphy-drama" "\$@"/);
     assert.doesNotMatch(launcher, /NO_SANDBOX|NO_SANDBOX=\(/);
     const desktop = fs.readdirSync(folder).find(name => name.endsWith('.desktop'));
     assert.doesNotMatch(fs.readFileSync(path.join(folder, desktop), 'utf8'), /^Exec=.*--no-sandbox/m);
@@ -58,7 +58,7 @@ function safeDownloadFailure(value) {
     await cdp.evaluate(`(async()=>{const deadline=Date.now()+15000;while(!document.querySelector('.sidebar-item')){if(Date.now()>deadline)throw Error('AppImage interface initialization timed out');await new Promise(resolve=>setTimeout(resolve,50));}})()`);
     const info = await cdp.evaluate('window.electronAPI.getAppInfo()');
     assert.equal(info.version, pkg.version);
-    assert.equal(await cdp.evaluate('document.title'), /^zh/i.test(info.systemLocale) ? '红果短剧' : 'Hongguo Drama');
+    assert.equal(await cdp.evaluate('document.title'), /^zh/i.test(info.systemLocale) ? 'Murphy短剧' : 'Murphy Drama');
     await cdp.evaluate(`(async () => {
     localStorage.setItem('hongguo:language', 'zh-CN');
     window.dispatchEvent(new StorageEvent('storage', { key: 'hongguo:language' }));

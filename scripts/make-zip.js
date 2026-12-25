@@ -11,7 +11,7 @@
  * 产物：默认 dist/<产品名>-<版本>-win-x64.zip（可通过 --out 自定义输出路径）
  *   └── <产品名>-<版本>/          ← 解压后就是一个完整目录，双击里面的 exe 即用
  *       ├── portable.marker       ← 启用便携资料目录（./data）与目录版应用内更新
- *       ├── 红果短剧.exe
+ *       ├── Murphy短剧.exe
  *       └── resources/...
  *
  * 注意（实测踩坑）：
@@ -32,7 +32,7 @@ const { execFileSync } = require('child_process');
 const ROOT = path.resolve(__dirname, '..');
 const PORTABLE_MARKER = 'portable.marker';
 const DATA_DIR = 'data';
-const PORTABLE_MARKER_TEXT = '红果短剧便携版：请保留此文件。设置与下载记录保存在同目录 data 文件夹。\n';
+const PORTABLE_MARKER_TEXT = 'Murphy短剧便携版：请保留此文件。设置与下载记录保存在同目录 data 文件夹。\n';
 
 function parseCliArgs(argv = process.argv.slice(2)) {
   const opts = {};

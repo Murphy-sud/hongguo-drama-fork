@@ -14,7 +14,6 @@ const ffwin = read('scripts/build-ffmpeg-source-win.sh');
 const librempeg = read('scripts/build-librempeg-source.sh');
 const fflinux = read('scripts/build-ffmpeg-source-linux.sh');
 const workflow = read('.github/workflows/windows.yml');
-const linuxWorkflow = read('.github/workflows/linux.yml');
 const amfPrepPath = path.join(root, 'scripts/prepare-amf-headers.sh');
 const amfPrep = fs.existsSync(amfPrepPath) ? fs.readFileSync(amfPrepPath, 'utf8') : '';
 const windowsRelease = read('scripts/check-windows-release.cjs');
@@ -77,8 +76,6 @@ contract('Windows media combine step makes no unchanged claim',
   workflow.includes('name: Combine FFmpeg and matching ByteVC2 helper artifacts') &&
   !workflow.includes('Combine unchanged FFmpeg and matching ByteVC2 helper artifacts'),
   'combine step misstates current-source media');
-contract('Linux media cache key excludes AMF prep', !/linux-x64-media-[^\n]*prepare-amf-headers/.test(linuxWorkflow), 'linux cache key should not change');
-
 if (failures.length) {
   console.error('\n' + failures.length + ' Windows AMF build contract violation(s)');
   process.exitCode = 1;
