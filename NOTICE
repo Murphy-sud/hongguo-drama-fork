@@ -17,7 +17,7 @@ https://github.com/jackotom/hongguo-drama
 - 社区贡献与反馈：见 CONTRIBUTORS.md
 - 第三方组件与油猴脚本：见 THIRD-PARTY-NOTICES.md
 
-正式发行：0.0.8（本分支离线定制版，基于上游基线 10.4.3）；上游历史发行与验收边界见 docs/release-*.md。
+正式发行：0.0.9（本分支离线定制版，基于上游基线 10.4.3）；上游历史发行与验收边界见 docs/release-*.md。
 
 本软件（Murphy短剧 / hongguo-drama-fork，基于红果短剧下载器 hongguo-downloader）是基于他人开源项目的**修改版本**。
 依照 GNU General Public License v3.0 第 5(a) 条，特此声明如下。
