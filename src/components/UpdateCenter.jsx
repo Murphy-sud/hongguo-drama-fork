@@ -415,12 +415,12 @@ export default function UpdateCenter({ active = false, currentVersion = '', onSt
                     type="checkbox"
                     checked={checked}
                     disabled={loading || downloading || starting}
-                    aria-label={t('选择镜像源 {0}', [mirror.name])}
+                    aria-label={t('选择镜像源 {0}', [t(mirror.name)])}
                     onChange={() => toggleMirror(mirror.id)}
                   />
                   <span className="update-mirror-copy">
-                    <strong>{mirror.name}</strong>
-                    <small>{mirror.description}</small>
+                    <strong>{t(mirror.name)}</strong>
+                    <small>{t(mirror.description)}</small>
                   </span>
                   <span className={`update-mirror-result ${resultClass}`}>
                     {speeding && !result

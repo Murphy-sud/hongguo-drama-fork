@@ -9,6 +9,7 @@ const crypto = require('node:crypto');
 const { once } = require('node:events');
 
 const RELEASE_REPO = 'Murphy-sud/hongguo-drama-fork';
+const [RELEASE_OWNER, RELEASE_NAME] = RELEASE_REPO.split('/');
 const RELEASE_API_LATEST = `https://api.github.com/repos/${RELEASE_REPO}/releases/latest`;
 const RELEASE_API_TAGS = `https://api.github.com/repos/${RELEASE_REPO}/releases/tags`;
 const RELEASE_PAGE_URL = `https://github.com/${RELEASE_REPO}/releases`;
@@ -22,6 +23,39 @@ const ALLOWED_GITHUB_HOSTS = new Set([
 
 const UPDATE_MIRRORS = Object.freeze([
   Object.freeze({ id: 'github', name: 'GitHub 直连', description: 'GitHub 官方源', prefix: '' }),
+  Object.freeze({
+    id: 'huaweicloud',
+    name: '华为云镜像',
+    description: '华为云开源镜像站 GitHub Release',
+    templates: [
+      'https://mirrors.huaweicloud.com/github-release/${owner}/${repo}/${tag}/${asset}',
+      'https://mirrors.huaweicloud.com/github-release/${owner}/${repo}/LatestRelease/${asset}',
+    ],
+  }),
+  Object.freeze({
+    id: 'tuna',
+    name: '清华大学 TUNA 镜像',
+    description: '清华大学开源软件镜像站 GitHub Release',
+    templates: [
+      'https://mirrors.tuna.tsinghua.edu.cn/github-release/${owner}/${repo}/LatestRelease/${asset}',
+    ],
+  }),
+  Object.freeze({
+    id: 'ustc',
+    name: '中科大 USTC 镜像',
+    description: '中国科学技术大学开源镜像站 GitHub Release',
+    templates: [
+      'https://mirrors.ustc.edu.cn/github-release/${owner}/${repo}/LatestRelease/${asset}',
+    ],
+  }),
+  Object.freeze({
+    id: 'aliyun',
+    name: '阿里云镜像',
+    description: '阿里云开源镜像站 GitHub Release',
+    templates: [
+      'https://mirrors.aliyun.com/github-release/${owner}/${repo}/LatestRelease/${asset}',
+    ],
+  }),
   Object.freeze({ id: 'ghproxy', name: 'ghproxy.net', description: '公共 GitHub 加速镜像', prefix: 'https://ghproxy.net/' }),
   Object.freeze({ id: 'gh-proxy', name: 'gh-proxy.com', description: '公共 GitHub 加速镜像', prefix: 'https://gh-proxy.com/' }),
   Object.freeze({ id: 'ghfast', name: 'ghfast.top', description: '公共 GitHub 加速镜像', prefix: 'https://ghfast.top/' }),
@@ -70,14 +104,41 @@ function getMirror(mirrorId) {
   return MIRROR_MAP.get(String(mirrorId || '').trim()) || null;
 }
 
-function buildMirrorUrl(originalUrl, mirrorId) {
+function buildMirrorUrls(originalUrl, mirrorId, context = {}) {
   const mirror = getMirror(mirrorId);
   if (!mirror) throw safeError('未知的镜像源');
   if (!isAllowedGitHubAssetUrl(originalUrl)) throw safeError('更新文件地址不受信任');
-  if (!mirror.prefix) return originalUrl;
-  const target = `${mirror.prefix}${originalUrl}`;
-  if (!isPublicHttpsUrl(target)) throw safeError('镜像地址无效');
-  return target;
+  if (mirror.prefix !== undefined) {
+    const target = mirror.prefix ? `${mirror.prefix}${originalUrl}` : originalUrl;
+    if (!isPublicHttpsUrl(target)) throw safeError('镜像地址无效');
+    return [target];
+  }
+  const values = {
+    owner: RELEASE_OWNER,
+    repo: RELEASE_NAME,
+    tag: String(context.tag || ''),
+    asset: String(context.asset || path.basename(new URL(originalUrl).pathname) || ''),
+  };
+  const urls = [];
+  for (const template of Array.isArray(mirror.templates) ? mirror.templates : []) {
+    const target = String(template).replace(/\$\{(\w+)\}/g, (_, key) => encodeURIComponent(String(values[key] || '')));
+    if (!isPublicHttpsUrl(target)) continue;
+    if (!urls.includes(target)) urls.push(target);
+  }
+  if (!urls.length) throw safeError('镜像地址无效');
+  return urls;
+}
+
+function buildMirrorUrl(originalUrl, mirrorId, context = {}) {
+  return buildMirrorUrls(originalUrl, mirrorId, context)[0];
+}
+
+function assertFileResponse(stream) {
+  const contentType = String(stream?.headers?.get?.('content-type') || '').toLowerCase();
+  if (contentType.includes('text/html') || contentType.includes('application/json')) {
+    try { stream?.cancel?.(); } catch (_) {}
+    throw safeError('镜像返回了网页而不是更新文件');
+  }
 }
 
 function sanitizeAssetFileName(value) {
@@ -547,29 +608,40 @@ function createUpdateCenterService({
     };
   }
 
-  async function testMirror(mirror, originalUrl, useProxy) {
+  async function testMirror(mirror, originalUrl, useProxy, context = {}) {
     const startedAt = Date.now();
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), SPEED_TEST_TIMEOUT_MS);
     timer.unref?.();
     let stream = null;
+    let lastError = null;
     try {
-      const url = buildMirrorUrl(originalUrl, mirror.id);
-      stream = await openStream(url, {
-        headers: { 'User-Agent': USER_AGENT, Range: `bytes=0-${SPEED_TEST_BYTES - 1}` },
-        useProxy,
-        signal: controller.signal,
-        timeoutMs: SPEED_TEST_TIMEOUT_MS,
-      });
-      let bytes = 0;
-      for await (const chunk of stream.chunks) {
-        bytes += chunk.length;
-        if (bytes >= SPEED_TEST_BYTES) break;
+      const urls = buildMirrorUrls(originalUrl, mirror.id, context);
+      for (const url of urls) {
+        try {
+          stream = await openStream(url, {
+            headers: { 'User-Agent': USER_AGENT, Range: `bytes=0-${SPEED_TEST_BYTES - 1}` },
+            useProxy,
+            signal: controller.signal,
+            timeoutMs: SPEED_TEST_TIMEOUT_MS,
+          });
+          assertFileResponse(stream);
+          let bytes = 0;
+          for await (const chunk of stream.chunks) {
+            bytes += chunk.length;
+            if (bytes >= SPEED_TEST_BYTES) break;
+          }
+          if (!bytes) throw safeError('镜像未返回数据');
+          const elapsedMs = Math.max(1, Date.now() - startedAt);
+          const speedKbps = Math.max(0, Math.round(bytes / (elapsedMs / 1000) / 1024));
+          return { id: mirror.id, name: mirror.name, ok: true, elapsedMs, bytes, speedKbps, status: stream.status, error: '' };
+        } catch (error) {
+          lastError = error;
+          try { stream?.cancel?.(); } catch (_) {}
+          stream = null;
+        }
       }
-      if (!bytes) throw safeError('镜像未返回数据');
-      const elapsedMs = Math.max(1, Date.now() - startedAt);
-      const speedKbps = Math.max(0, Math.round(bytes / (elapsedMs / 1000) / 1024));
-      return { id: mirror.id, name: mirror.name, ok: true, elapsedMs, bytes, speedKbps, status: stream.status, error: '' };
+      throw lastError || safeError('镜像未返回数据');
     } catch (error) {
       const message = controller.signal.aborted ? '测速超时' : classifyNetworkError(error);
       return { id: mirror.id, name: mirror.name, ok: false, elapsedMs: Math.max(1, Date.now() - startedAt), bytes: 0, speedKbps: 0, status: Number(error?.status) || 0, error: message };
@@ -600,19 +672,33 @@ function createUpdateCenterService({
         || selectDefaultAsset(release.assets, preferredAssetKind?.() || 'setup');
     }
     if (!asset) return { success: false, error: '未找到可下载的 Windows 更新文件', results: [] };
-    const results = await Promise.all((testMirrors || UPDATE_MIRRORS).map(mirror => testMirror(mirror, asset.url, proxy)));
+    const context = { tag: release?.tag || '', asset: asset.name };
+    const results = await Promise.all((testMirrors || UPDATE_MIRRORS).map(mirror => testMirror(mirror, asset.url, proxy, context)));
     return { success: true, assetName: asset.name, results, probeOnly };
   }
 
-  function downloadFromMirror({ mirror, asset, useProxy, partPath, controller, generation, onProgress }) {
+  function downloadFromMirror({ mirror, asset, release, useProxy, partPath, controller, generation, onProgress }) {
     return (async () => {
-      const url = buildMirrorUrl(asset.url, mirror.id);
-      const stream = await openStream(url, {
-        headers: { 'User-Agent': USER_AGENT },
-        useProxy,
-        signal: controller.signal,
-        timeoutMs: 30000,
-      });
+      const urls = buildMirrorUrls(asset.url, mirror.id, { tag: release?.tag || '', asset: asset.name });
+      let stream = null;
+      let lastError = null;
+      for (const url of urls) {
+        try {
+          stream = await openStream(url, {
+            headers: { 'User-Agent': USER_AGENT },
+            useProxy,
+            signal: controller.signal,
+            timeoutMs: 30000,
+          });
+          assertFileResponse(stream);
+          break;
+        } catch (error) {
+          lastError = error;
+          try { stream?.cancel?.(); } catch (_) {}
+          stream = null;
+        }
+      }
+      if (!stream) throw lastError || safeError('镜像未返回更新文件');
       const total = Number(stream.headers.get('content-length')) || Number(asset.size) || 0;
       const writer = fsImpl.createWriteStream(partPath);
       const writerDone = new Promise((resolve, reject) => {
@@ -777,6 +863,7 @@ function createUpdateCenterService({
             const result = await downloadFromMirror({
               mirror,
               asset,
+              release,
               useProxy: proxy,
               partPath,
               controller,
@@ -946,6 +1033,7 @@ module.exports = {
   parseSha256ForAsset,
   normalizeReleaseData,
   buildMirrorUrl,
+  buildMirrorUrls,
   uniqueFilePath,
   createUpdateCenterService,
 };
