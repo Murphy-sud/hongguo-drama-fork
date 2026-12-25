@@ -13,6 +13,7 @@ const DATA_FILES = Object.freeze([
   'data.playback.json',
   'danmaku-client.json',
   'account-session.bin',
+  'douyin-login.bin',
   'source-packs.json',
   'hongguo.db',
 ]);

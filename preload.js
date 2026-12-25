@@ -470,5 +470,17 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on('douyin-state', listener);
     return () => ipcRenderer.removeListener('douyin-state', listener);
   },
+
+  // 抖音 Cookie 登录与登录信息保存
+  douyinLoginStatus: () => ipcRenderer.invoke('douyin-login-status'),
+  douyinLoginImport: payload => ipcRenderer.invoke('douyin-login-import', payload),
+  douyinLoginSync: () => ipcRenderer.invoke('douyin-login-sync'),
+  douyinLoginApply: () => ipcRenderer.invoke('douyin-login-apply'),
+  douyinLoginClear: payload => ipcRenderer.invoke('douyin-login-clear', payload),
+  onDouyinLoginStatus: cb => {
+    const listener = (_e, status) => cb(status);
+    ipcRenderer.on('douyin-login-status', listener);
+    return () => ipcRenderer.removeListener('douyin-login-status', listener);
+  },
 });
 

@@ -143,19 +143,24 @@ async function waitForInjection(harness, expected) {
 test('preload injects shim, dependency libraries and userscript into the main world in order', async () => {
   const harness = createPreloadHarness();
   assert.equal(typeof harness.exposed.__hongguoUserscriptBridge?.onEvent, 'function');
-  await waitForInjection(harness, 4);
-  assert.equal(harness.injected.length, 4);
-  assert.match(harness.injected[0], /GM_getValue/);
-  assert.match(harness.injected[0], /GM_xmlhttpRequest/);
-  assert.equal(harness.injected[1], '// lib-a');
-  assert.equal(harness.injected[2], '// lib-b');
-  assert.equal(harness.injected[3], '// userscript');
+  assert.equal(typeof harness.exposed.__hongguoUserscriptBridge?.setFullscreen, 'function');
+  await waitForInjection(harness, 5);
+  assert.equal(harness.injected.length, 5);
+  assert.match(harness.injected[0], /installEmbeddedHelpers/);
+  assert.match(harness.injected[0], /hongguo-douyin-panel-style/);
+  assert.match(harness.injected[1], /GM_getValue/);
+  assert.match(harness.injected[1], /GM_xmlhttpRequest/);
+  assert.equal(harness.injected[2], '// lib-a');
+  assert.equal(harness.injected[3], '// lib-b');
+  assert.equal(harness.injected[4], '// userscript');
 
   harness.exposed.__hongguoUserscriptBridge.setValue('k', 2);
   harness.exposed.__hongguoUserscriptBridge.menuRegister('m', '菜单');
+  harness.exposed.__hongguoUserscriptBridge.setFullscreen(true);
   assert.deepEqual(JSON.parse(JSON.stringify(harness.sent)), [
     { channel: 'douyin-gm-set', payload: { key: 'k', value: 2 } },
     { channel: 'douyin-gm-menu-register', payload: { id: 'm', name: '菜单' } },
+    { channel: 'douyin-embed-fullscreen', payload: { active: true } },
   ]);
 });
 
@@ -167,25 +172,28 @@ test('preload waits for the document root before injecting the userscript', asyn
     disconnect() {}
   }
   const harness = createPreloadHarness({}, { document, MutationObserver: FakeMutationObserver });
-  await waitForInjection(harness, 3);
-  assert.equal(harness.injected.length, 3);
+  await new Promise(resolve => setTimeout(resolve, 20));
+  assert.equal(harness.injected.length, 0);
   document.documentElement = {};
-  await waitForInjection(harness, 4);
-  assert.equal(harness.injected.length, 4);
-  assert.equal(harness.injected[3], '// userscript');
+  await waitForInjection(harness, 5);
+  assert.equal(harness.injected.length, 5);
+  assert.match(harness.injected[0], /installEmbeddedHelpers/);
+  assert.equal(harness.injected[4], '// userscript');
 });
 
 test('preload skips userscript injection when userscript is disabled', async () => {
   const harness = createPreloadHarness({ enabled: false });
   assert.equal(typeof harness.exposed.__hongguoUserscriptBridge?.setValue, 'function');
-  await new Promise(resolve => setTimeout(resolve, 20));
-  assert.equal(harness.injected.length, 0);
+  await waitForInjection(harness, 1);
+  assert.equal(harness.injected.length, 1);
+  assert.match(harness.injected[0], /installEmbeddedHelpers/);
+  assert.equal(harness.injected[0].includes('GM_xmlhttpRequest'), false);
 });
 
 async function loadShim() {
   const harness = createPreloadHarness();
-  await waitForInjection(harness, 4);
-  const shimSource = harness.injected[0];
+  await waitForInjection(harness, 5);
+  const shimSource = harness.injected[1];
   const shim = createShimContext(harness.bundle);
   vm.runInContext(shimSource, shim.context, { filename: 'douyin-userscript-shim.js' });
   return { harness, shim };

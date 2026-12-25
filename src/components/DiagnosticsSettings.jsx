@@ -4,6 +4,7 @@ import { SOFT_BACKENDS, normalizeSoftBackend, writeHevcWebCodecsCache } from '..
 import { RefreshCw, Check, AlertCircle, Activity, Sparkles, Settings } from './icons';
 import SourcePackSettings, { StrategyDiffList } from './SourcePackSettings';
 import AiEngineSettings from './AiEngineSettings';
+import DouyinLoginPanel from './DouyinLoginPanel';
 import './Settings.css';
 
 const BACKEND_LABELS = {
@@ -23,6 +24,7 @@ const AGENT_ACTION_LABELS = {
   probe_upstream: '探测上游',
   test_policy: '沙盒验策',
   rotate_device: '切换指纹',
+  douyin_cookielogin: '抖音 Cookie 登录',
   finish: '输出方案',
   parse_error: '格式修正',
   finish_rejected: '安全修正',
@@ -536,6 +538,12 @@ export default function DiagnosticsSettings({ standalone = false } = {}) {
           </button>
         </div>
       </div>
+
+      {standalone && api?.douyinLoginStatus && (
+        <div className="diag-tools-section douyin-login-section">
+          <DouyinLoginPanel />
+        </div>
+      )}
 
       <div className="diag-tools-section">
         <div className="diag-tools-head">

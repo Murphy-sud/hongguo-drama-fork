@@ -487,6 +487,8 @@ function createDouyinController(deps = {}) {
   let view = null;
   let viewLoaded = false;
   let visible = false;
+  let embeddedFullscreen = false;
+  let windowFullscreenWasOn = false;
   let bounds = { x: 0, y: 0, width: 0, height: 0 };
   let loading = false;
   let ready = false;
@@ -502,9 +504,19 @@ function createDouyinController(deps = {}) {
   const menuCommands = new Map();
 
   const onWindowClosed = () => dispose();
+  const onWindowResize = () => {
+    if (embeddedFullscreen) applyEmbeddedFullscreenBounds();
+  };
+  const onWindowLeaveFullScreen = () => {
+    if (embeddedFullscreen) leaveEmbeddedFullscreen({ restoreWindow: false });
+  };
   attachedWindow = mainWindowGetter();
   if (attachedWindow && typeof attachedWindow.once === 'function') {
     attachedWindow.once('closed', onWindowClosed);
+  }
+  if (attachedWindow && typeof attachedWindow.on === 'function') {
+    attachedWindow.on('resize', onWindowResize);
+    attachedWindow.on('leave-full-screen', onWindowLeaveFullScreen);
   }
 
   function getState() {
@@ -542,6 +554,7 @@ function createDouyinController(deps = {}) {
       downloadTasks,
       failedDownloads: failedDownloads.map(item => ({ ...item })),
       downloadStats: { count: douyinDownloads.length, bytes: downloadBytes },
+      fullscreen: embeddedFullscreen,
     };
   }
 
@@ -627,8 +640,89 @@ function createDouyinController(deps = {}) {
   }
 
   function resetPageTransient() {
+    if (embeddedFullscreen) leaveEmbeddedFullscreen();
     abortTransientRequests();
     menuCommands.clear();
+  }
+
+  function getWindowContentSize() {
+    const win = mainWindowGetter() || attachedWindow;
+    let width = 0;
+    let height = 0;
+    try {
+      const contentBounds = typeof win?.getContentBounds === 'function' ? win.getContentBounds() : null;
+      if (contentBounds && Number(contentBounds.width) > 0 && Number(contentBounds.height) > 0) {
+        width = Math.round(Number(contentBounds.width));
+        height = Math.round(Number(contentBounds.height));
+      } else if (typeof win?.getContentSize === 'function') {
+        const size = win.getContentSize();
+        if (Array.isArray(size) && Number(size[0]) > 0 && Number(size[1]) > 0) {
+          width = Math.round(Number(size[0]));
+          height = Math.round(Number(size[1]));
+        }
+      }
+    } catch (_) {}
+    return { width, height };
+  }
+
+  function applyEmbeddedFullscreenBounds() {
+    if (!embeddedFullscreen || !view) return;
+    const { width, height } = getWindowContentSize();
+    if (width > 0 && height > 0) {
+      try { view.setBounds?.({ x: 0, y: 0, width, height }); } catch (_) {}
+    }
+    try { view.setVisible?.(true); } catch (_) {}
+  }
+
+  function enterEmbeddedFullscreen() {
+    if (disposed) return { success: false, fullscreen: false, error: '内嵌网页已关闭' };
+    const win = mainWindowGetter() || attachedWindow;
+    if (!win || win.isDestroyed?.()) return { success: false, fullscreen: false, error: '窗口不可用' };
+    if (!view) {
+      const created = ensureView();
+      if (!created) return { success: false, fullscreen: false, error: '内嵌网页视图不可用' };
+    }
+    if (!embeddedFullscreen) {
+      embeddedFullscreen = true;
+      windowFullscreenWasOn = typeof win.isFullScreen === 'function' ? win.isFullScreen() === true : false;
+      visible = true;
+      try { view.setVisible?.(true); } catch (_) {}
+      applyEmbeddedFullscreenBounds();
+      if (!windowFullscreenWasOn && typeof win.setFullScreen === 'function') {
+        try { win.setFullScreen(true); } catch (_) {}
+      }
+      setTimeout(() => { if (embeddedFullscreen) applyEmbeddedFullscreenBounds(); }, 120);
+      setTimeout(() => { if (embeddedFullscreen) applyEmbeddedFullscreenBounds(); }, 360);
+    } else {
+      applyEmbeddedFullscreenBounds();
+    }
+    emitGmEvent({ kind: 'embed-fullscreen', active: true });
+    emitState();
+    return { success: true, fullscreen: true };
+  }
+
+  function leaveEmbeddedFullscreen(options = {}) {
+    if (!embeddedFullscreen) return { success: true, fullscreen: false };
+    embeddedFullscreen = false;
+    const win = mainWindowGetter() || attachedWindow;
+    if (view) {
+      try {
+        view.setBounds?.(bounds);
+        view.setVisible?.(visible);
+      } catch (_) {}
+    }
+    if (
+      options.restoreWindow !== false
+      && !windowFullscreenWasOn
+      && typeof win?.isFullScreen === 'function'
+      && win.isFullScreen()
+      && typeof win.setFullScreen === 'function'
+    ) {
+      try { win.setFullScreen(false); } catch (_) {}
+    }
+    emitGmEvent({ kind: 'embed-fullscreen', active: false });
+    emitState();
+    return { success: true, fullscreen: false };
   }
 
   function handleXhrStart(payload) {
@@ -1212,6 +1306,12 @@ function createDouyinController(deps = {}) {
       const id = String(payload?.id ?? '');
       if (menuCommands.delete(id)) emitState();
     });
+    register('douyin-embed-fullscreen', (event, payload) => {
+      if (!viewSenderMatches(event)) return;
+      const active = payload === true || payload?.active === true;
+      if (active) enterEmbeddedFullscreen();
+      else leaveEmbeddedFullscreen();
+    });
   }
 
   function removeIpc() {
@@ -1385,6 +1485,15 @@ function createDouyinController(deps = {}) {
       emitState();
     });
     wc.on?.('context-menu', (_event, params) => showContextMenu(params));
+    wc.on?.('enter-html-full-screen', () => enterEmbeddedFullscreen());
+    wc.on?.('leave-html-full-screen', () => leaveEmbeddedFullscreen());
+    wc.on?.('before-input-event', (event, input) => {
+      if (!embeddedFullscreen || input?.type !== 'keyDown') return;
+      if (input.key === 'Escape') {
+        try { event.preventDefault?.(); } catch (_) {}
+        leaveEmbeddedFullscreen();
+      }
+    });
     try {
       root.addChildView(view);
       view.setBounds?.(bounds);
@@ -1405,10 +1514,10 @@ function createDouyinController(deps = {}) {
     let zoom = 1;
     try { zoom = Number(win?.webContents?.getZoomFactor?.()) || 1; } catch (_) { zoom = 1; }
     bounds = normalizeBounds(next, zoom);
-    if (view) {
+    if (view && !embeddedFullscreen) {
       try { view.setBounds?.(bounds); } catch (_) {}
     }
-    return { success: true, bounds: { ...bounds } };
+    return { success: true, bounds: { ...bounds }, fullscreen: embeddedFullscreen };
   }
 
   function setVisible(next) {
@@ -1422,8 +1531,12 @@ function createDouyinController(deps = {}) {
         return { success: false, visible: false, error: '内嵌网页视图不可用' };
       }
       visible = true;
-      try { created.setVisible?.(true); } catch (_) {}
+      if (embeddedFullscreen) applyEmbeddedFullscreenBounds();
+      else {
+        try { created.setVisible?.(true); } catch (_) {}
+      }
     } else {
+      if (embeddedFullscreen) leaveEmbeddedFullscreen();
       visible = false;
       if (view) {
         try { view.setVisible?.(false); } catch (_) {}
@@ -1443,6 +1556,7 @@ function createDouyinController(deps = {}) {
     } catch (error) {
       return { success: false, error: String(error?.message || error || '清除数据失败') };
     }
+    try { await deps.onLoginCleared?.(); } catch (_) {}
     resetPageTransient();
     currentUrl = startUrl;
     currentTitle = '';
@@ -2038,9 +2152,23 @@ function createDouyinController(deps = {}) {
 
   function dispose() {
     if (disposed) return;
+    if (embeddedFullscreen) {
+      embeddedFullscreen = false;
+      const win = mainWindowGetter() || attachedWindow;
+      if (
+        !windowFullscreenWasOn
+        && typeof win?.isFullScreen === 'function'
+        && win.isFullScreen()
+        && typeof win.setFullScreen === 'function'
+      ) {
+        try { win.setFullScreen(false); } catch (_) {}
+      }
+    }
     disposed = true;
     if (attachedWindow && typeof attachedWindow.removeListener === 'function') {
       try { attachedWindow.removeListener('closed', onWindowClosed); } catch (_) {}
+      try { attachedWindow.removeListener('resize', onWindowResize); } catch (_) {}
+      try { attachedWindow.removeListener('leave-full-screen', onWindowLeaveFullScreen); } catch (_) {}
     }
     persistNow();
     abortTransientRequests();
@@ -2071,7 +2199,7 @@ function createDouyinController(deps = {}) {
     dispose,
     getView,
     // Internals exposed for offline regression tests only.
-    _test: { handleXhrStart, handleXhrAbort, handleDownloadStart, handleDownloadAbort, handleGmSet, handleGmDelete, ensureView, installIpc, checkScriptUpdate },
+    _test: { handleXhrStart, handleXhrAbort, handleDownloadStart, handleDownloadAbort, handleGmSet, handleGmDelete, ensureView, installIpc, checkScriptUpdate, enterEmbeddedFullscreen, leaveEmbeddedFullscreen },
   };
 }
 

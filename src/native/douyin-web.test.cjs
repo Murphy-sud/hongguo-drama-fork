@@ -134,8 +134,21 @@ function createHarness() {
         send: (channel, payload) => { rendererMessages.push({ channel, payload }); },
         isDestroyed: () => false,
       };
+      this.fullscreen = false;
+      this.fullscreenCalls = [];
+      this.contentSize = { width: 1400, height: 900 };
     }
     isDestroyed() { return false; }
+    getContentBounds() {
+      return { x: 80, y: 60, width: this.contentSize.width, height: this.contentSize.height };
+    }
+    isFullScreen() { return this.fullscreen; }
+    setFullScreen(flag) {
+      const next = !!flag;
+      this.fullscreen = next;
+      this.fullscreenCalls.push(next);
+      this.emit(next ? 'enter-full-screen' : 'leave-full-screen');
+    }
   }
   const window = new FakeWindow();
   const app = {
@@ -981,6 +994,75 @@ test('download records support rename, directory rescan, invalid cleanup and red
     fs.rmSync(harness.root, { recursive: true, force: true });
   }
 });
+
+test('embedded fullscreen expands the view, enters window fullscreen and restores normal bounds', async () => {
+  const harness = createHarness();
+  const controller = harness.create();
+  try {
+    controller.setVisible(true);
+    const view = harness.createdViews[0];
+    const wc = view.webContents;
+    controller.setBounds({ x: 10, y: 20, width: 300, height: 200 });
+    assert.deepEqual(view.bounds, { x: 13, y: 25, width: 375, height: 250 });
+    assert.equal(controller.getState().fullscreen, false);
+
+    harness.rawIpcMain.emit('douyin-embed-fullscreen', senderEvent(wc), { active: true });
+    assert.equal(controller.getState().fullscreen, true);
+    assert.equal(harness.window.fullscreen, true);
+    assert.deepEqual(view.bounds, { x: 0, y: 0, width: 1400, height: 900 });
+    assert.ok(wc.sent.some(item => item.payload?.kind === 'embed-fullscreen' && item.payload.active === true));
+
+    controller.setBounds({ x: 10, y: 20, width: 300, height: 200 });
+    assert.deepEqual(view.bounds, { x: 0, y: 0, width: 1400, height: 900 });
+    harness.window.contentSize = { width: 1600, height: 1000 };
+    harness.window.emit('resize');
+    assert.deepEqual(view.bounds, { x: 0, y: 0, width: 1600, height: 1000 });
+
+    harness.rawIpcMain.emit('douyin-embed-fullscreen', senderEvent(wc), { active: false });
+    assert.equal(controller.getState().fullscreen, false);
+    assert.equal(harness.window.fullscreen, false);
+    assert.deepEqual(view.bounds, { x: 13, y: 25, width: 375, height: 250 });
+    assert.ok(wc.sent.some(item => item.payload?.kind === 'embed-fullscreen' && item.payload.active === false));
+
+    harness.rawIpcMain.emit('douyin-embed-fullscreen', { sender: new EventEmitter(), senderFrame: null }, { active: true });
+    assert.equal(controller.getState().fullscreen, false);
+
+    harness.window.fullscreen = true;
+    harness.rawIpcMain.emit('douyin-embed-fullscreen', senderEvent(wc), { active: true });
+    assert.deepEqual(view.bounds, { x: 0, y: 0, width: 1600, height: 1000 });
+    harness.window.fullscreenCalls.length = 0;
+    harness.rawIpcMain.emit('douyin-embed-fullscreen', senderEvent(wc), { active: false });
+    assert.equal(harness.window.fullscreen, true);
+    assert.deepEqual(harness.window.fullscreenCalls, []);
+
+    harness.window.fullscreen = false;
+    harness.rawIpcMain.emit('douyin-embed-fullscreen', senderEvent(wc), { active: true });
+    assert.equal(controller.getState().fullscreen, true);
+    let prevented = false;
+    wc.emit('before-input-event', { preventDefault() { prevented = true; } }, { type: 'keyDown', key: 'Escape' });
+    assert.equal(prevented, true);
+    assert.equal(controller.getState().fullscreen, false);
+    assert.equal(harness.window.fullscreen, false);
+
+    wc.emit('enter-html-full-screen');
+    assert.equal(controller.getState().fullscreen, true);
+    wc.emit('leave-html-full-screen');
+    assert.equal(controller.getState().fullscreen, false);
+
+    harness.rawIpcMain.emit('douyin-embed-fullscreen', senderEvent(wc), { active: true });
+    assert.equal(controller.getState().fullscreen, true);
+    controller.setVisible(false);
+    assert.equal(controller.getState().fullscreen, false);
+    assert.equal(modelVisible(view), false);
+  } finally {
+    controller.dispose();
+    fs.rmSync(harness.root, { recursive: true, force: true });
+  }
+});
+
+function modelVisible(view) {
+  return view.visible === true;
+}
 
 test('clear data, window close cleanup and view visibility toggles', async () => {
   const harness = createHarness();

@@ -29,6 +29,7 @@ function createStrategyHubController({
   pickPlaybackTestSample,
   getSourcePackService,
   getProxyStartupFallback,
+  getDouyinLoginService,
   clearHongguoSourceBackoff,
 }) {
   let pendingDraft = null;
@@ -124,6 +125,28 @@ function createStrategyHubController({
     }, { signal });
   }
 
+  async function applyDouyinCookieLogin({ cookie } = {}) {
+    const service = getDouyinLoginService?.();
+    if (!service) return { ok: false, error: '抖音登录服务尚未初始化' };
+    let result;
+    try {
+      result = typeof cookie === 'string' && cookie.trim()
+        ? await service.importCookie(cookie, { reload: true })
+        : await service.applySaved({ reload: true });
+    } catch (error) {
+      return { ok: false, error: safeErrorText(error?.message || '抖音 Cookie 登录失败') };
+    }
+    const status = strategyDiagnose.sanitizeDouyinLoginStatus(result);
+    const ok = Boolean(result?.success && (result?.signedIn === true || result?.sessionCookiePresent === true));
+    return {
+      ok,
+      ...status,
+      ...(result?.warning ? { warning: strategyDiagnose.sanitizeDouyinLoginStatus({ warning: result.warning }).warning } : {}),
+      ...(ok ? { detail: `已应用抖音 Cookie 登录（${status.cookieCount} 个 Cookie）` } : {}),
+      ...(ok ? {} : { error: result?.warning || '未检测到抖音登录态，请先导入 Cookie 或在内嵌网页完成登录' }),
+    };
+  }
+
   async function rotateAnonymousDevice() {
     playbackDevice.resetPlaybackDevice?.({ rotateProfile: true });
     clearPlaybackCaches();
@@ -197,6 +220,10 @@ function createStrategyHubController({
     const localReport = includeProbes && typeof getLocalDiagnostics === 'function'
       ? await getLocalDiagnostics()
       : null;
+    let douyinLoginStatus = null;
+    try {
+      douyinLoginStatus = await getDouyinLoginService?.()?.status?.() || null;
+    } catch (_) {}
     const effective = sourcePolicy.getPolicy();
     const override = sourcePolicy.getLocalOverride();
     const packStatus = getSourcePackService?.()?.status?.() || {};
@@ -226,6 +253,7 @@ function createStrategyHubController({
       activePolicy: effective,
       activeSource: override ? override.source : (packStatus.source || 'embedded'),
       isLocalOverride: Boolean(override),
+      douyinLogin: douyinLoginStatus,
     });
   }
 
@@ -329,6 +357,7 @@ function createStrategyHubController({
     submitCandidateDraft: (draft) => {
       pushPendingDraft(draft, { navigate: true });
     },
+    douyinCookieLogin: (payload) => applyDouyinCookieLogin(payload || {}),
     onStateChange: (state) => {
       sendToRenderer?.('local-bridge-status', state);
     },
@@ -443,6 +472,7 @@ function createStrategyHubController({
           collectContext: ({ signal }) => collectSanitizedContext({ signal }),
           probeUpstream: (spec, opts) => probeUpstreamInSandbox(spec, { signal: opts?.signal || controller.signal }),
           rotateDevice: () => rotateAnonymousDevice(),
+          douyinCookieLogin: () => applyDouyinCookieLogin({}),
           probePolicy: (candidatePolicy) => probePolicyInSandbox(candidatePolicy, { probeAll: false, signal: controller.signal }),
           currentPolicy: sourcePolicy.getPolicy(),
           timeoutMs: 95000,

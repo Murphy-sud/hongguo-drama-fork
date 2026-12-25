@@ -122,6 +122,7 @@ const rendererSecurity = require('./src/native/renderer-security').createRendere
   path.join(__dirname, 'dist-react', 'index.html'), process.env.VITE_DEV_SERVER_URL);
 const attachFloatingPlayerWindow = require('./src/native/floating-player-window');
 const { DOUYIN_PARTITION, createDouyinController } = require('./src/native/douyin-web');
+const { DOUYIN_LOGIN_FILE, createDouyinLoginService } = require('./src/native/douyin-login');
 const APP_VERSION = app.getVersion() || '1.0.0';
 
 for (const level of ['log', 'warn', 'error']) {
@@ -143,6 +144,7 @@ const localFileReaders = new Map();
 let castBusy = false;
 let mainWindow = null;
 let douyinController = null;
+let douyinLogin = null;
 let appUpdateInstaller = null;
 let appUpdater = null;
 let updateDownloadGeneration = 0;
@@ -386,6 +388,9 @@ function getDefaultSettings() {
     proxy_port: 7890,
     proxy_username: '',
     proxy_password: '',
+    // ===== 登录信息保存 =====
+    // 加密备份抖音内嵌网页登录 Cookie，启动或会话丢失时自动恢复。
+    save_douyin_login: true,
   };
 }
 
@@ -404,6 +409,21 @@ function douyinWebSession() {
   } catch (_) {
     return null;
   }
+}
+
+function createDouyinLoginRuntime() {
+  return createDouyinLoginService({
+    filePath: path.join(app.getPath('userData'), DOUYIN_LOGIN_FILE),
+    safeStorage,
+    getSession: () => douyinWebSession(),
+    isAutoSaveEnabled: () => getCurrentSettings?.()?.save_douyin_login !== false,
+    reload: async () => {
+      try { await douyinController?.command?.('reload'); } catch (_) {}
+    },
+    sendStatus: status => {
+      try { sendToRenderer('douyin-login-status', status); } catch (_) {}
+    },
+  });
 }
 const proxyManager = createProxyManager({
   config: proxyConfig,
@@ -6400,6 +6420,28 @@ ipcMain.handle('logout-site-auth', (event, siteId) => (
   isTrustedMainSender(event) ? siteAuthManager.logout(String(siteId || '')) : { success: false, error: 'Window unavailable' }
 ));
 
+// ===== 抖音 Cookie 登录与登录信息加密保存 =====
+function guardDouyinLoginIpc(handler) {
+  return async (event, ...args) => {
+    if (!isTrustedMainSender(event)) return { success: false, error: 'Window unavailable' };
+    if (!douyinLogin) return { success: false, error: '抖音登录服务尚未初始化，请稍后重试' };
+    try {
+      return await handler(...args);
+    } catch (error) {
+      return { success: false, error: safeErrorText(error?.message || error || '抖音登录操作失败') };
+    }
+  };
+}
+ipcMain.handle('douyin-login-status', guardDouyinLoginIpc(() => douyinLogin.status()));
+ipcMain.handle('douyin-login-import', guardDouyinLoginIpc(payload => (
+  douyinLogin.importCookie(typeof payload === 'string' ? payload : payload?.cookie)
+)));
+ipcMain.handle('douyin-login-sync', guardDouyinLoginIpc(() => douyinLogin.syncFromSession()));
+ipcMain.handle('douyin-login-apply', guardDouyinLoginIpc(() => douyinLogin.applySaved({ reload: true })));
+ipcMain.handle('douyin-login-clear', guardDouyinLoginIpc(payload => (
+  douyinLogin.clearSaved({ logout: payload?.logout === true })
+)));
+
 // ===== IPC：设置 =====
 ipcMain.handle('select-folder', async () => {
   const result = await dialog.showOpenDialog(mainWindow, { properties: ['openDirectory'] });
@@ -6407,7 +6449,7 @@ ipcMain.handle('select-folder', async () => {
   return result.filePaths[0];
 });
 
-const SETTINGS_KEYS = ['root', 'name_format', 'max_concurrent', 'max_concurrent_transcode', 'download_quality', 'download_codec', 'download_encoder', 'download_allow_lower_quality', 'download_metadata', 'export_text', 'auto_delete_watched', 'compat_mode', 'background_compat_transcode', 'lights_off_mode', 'pure_watch_mode', 'tray_enabled', 'mouse_passthrough_key', 'auto_next_season', 'taste_prefer_tags', 'taste_block_tags', 'disliked_series_ids', 'fast_conversion', 'cache_next_episode', 'playback_source_order', 'playback_disabled_sources', 'picture_in_picture_mode', 'stealth_wake_region', 'show_danmaku_controls', 'app_updates_enabled', 'watch_updates_enabled', 'watch_sequels_enabled', 'watch_notifications_enabled', 'search_app_enabled', 'proxy_enabled', 'proxy_mode', 'proxy_host', 'proxy_port', 'proxy_username', 'proxy_password'];
+const SETTINGS_KEYS = ['root', 'name_format', 'max_concurrent', 'max_concurrent_transcode', 'download_quality', 'download_codec', 'download_encoder', 'download_allow_lower_quality', 'download_metadata', 'export_text', 'auto_delete_watched', 'compat_mode', 'background_compat_transcode', 'lights_off_mode', 'pure_watch_mode', 'tray_enabled', 'mouse_passthrough_key', 'auto_next_season', 'taste_prefer_tags', 'taste_block_tags', 'disliked_series_ids', 'fast_conversion', 'cache_next_episode', 'playback_source_order', 'playback_disabled_sources', 'picture_in_picture_mode', 'stealth_wake_region', 'show_danmaku_controls', 'app_updates_enabled', 'watch_updates_enabled', 'watch_sequels_enabled', 'watch_notifications_enabled', 'search_app_enabled', 'proxy_enabled', 'proxy_mode', 'proxy_host', 'proxy_port', 'proxy_username', 'proxy_password', 'save_douyin_login'];
 
 function normalizeTextExportKinds(value) {
   return { danmaku: value?.danmaku === true, comments: value?.comments === true, reviews: value?.reviews === true };
@@ -6425,6 +6467,7 @@ function applyEditableSettings(current, incoming) {
   if (Object.prototype.hasOwnProperty.call(source, 'fast_conversion') && typeof source.fast_conversion !== 'boolean') throw new Error('显卡加速设置必须为开关值');
   if (Object.prototype.hasOwnProperty.call(source, 'lights_off_mode') && typeof source.lights_off_mode !== 'boolean') throw new Error('关灯模式设置必须为开关值');
   if (Object.prototype.hasOwnProperty.call(source, 'pure_watch_mode') && typeof source.pure_watch_mode !== 'boolean') throw new Error('纯刷剧模式设置必须为开关值');
+  if (Object.prototype.hasOwnProperty.call(source, 'save_douyin_login') && typeof source.save_douyin_login !== 'boolean') throw new Error('抖音登录信息保存设置必须为开关值');
   if (Object.prototype.hasOwnProperty.call(source, 'download_allow_lower_quality') && typeof source.download_allow_lower_quality !== 'boolean') throw new Error('下载画质自动降级设置必须为开关值');
   if (Object.prototype.hasOwnProperty.call(source, 'background_compat_transcode') && typeof source.background_compat_transcode !== 'boolean') throw new Error('后台预转码设置必须为开关值');
   if (Object.prototype.hasOwnProperty.call(source, 'tray_enabled') && typeof source.tray_enabled !== 'boolean') throw new Error('托盘常驻设置必须为开关值');
@@ -6706,6 +6749,13 @@ async function saveSettings(settings) {
       sendToRenderer('app-update-preference', merged.app_updates_enabled !== false);
     }
     getCurrentSettings(); // 刷新并发数
+    if (
+      Object.prototype.hasOwnProperty.call(settings || {}, 'save_douyin_login')
+      && latest.save_douyin_login !== false
+      && douyinLogin
+    ) {
+      void douyinLogin.syncFromSession?.().catch(() => {});
+    }
     if (Object.prototype.hasOwnProperty.call(settings || {}, 'download_codec')
       && typeof downloadTasks !== 'undefined' && Array.isArray(downloadTasks)) {
       let pendingCodecChanged = false;
@@ -7528,6 +7578,7 @@ strategyHub = createStrategyHubController({
   pickPlaybackTestSample,
   getSourcePackService: () => appSourcePacks,
   getProxyStartupFallback: () => proxyStartupFallback,
+  getDouyinLoginService: () => douyinLogin,
   clearHongguoSourceBackoff,
 });
 strategyHub.registerIpc();
@@ -8026,6 +8077,7 @@ function createWindow() {
       Menu,
       dialog,
       Notification,
+      onLoginCleared: () => douyinLogin?.handleSessionCleared?.(),
       getMainWindow: () => mainWindow,
       getDownloadRoot: () => {
         const settings = getCurrentSettings();
@@ -8117,6 +8169,13 @@ if (hasSingleInstanceLock) app.whenReady().then(async () => {
   try {
     const dataFile = path.join(app.getPath('userData'), 'data.json');
     store.init(dataFile, { safeStorage });
+    try {
+      douyinLogin?.dispose?.();
+      douyinLogin = createDouyinLoginRuntime();
+      await douyinLogin.init();
+    } catch (error) {
+      console.warn('[DouyinLogin] 初始化失败:', safeErrorText(error?.message || ''));
+    }
     try {
       sqliteStore = createSqliteStore(app.getPath('userData'));
       sqliteStore.importLegacyJsonIfEmpty();

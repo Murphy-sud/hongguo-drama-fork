@@ -78,12 +78,13 @@ function buildAgentInstructions(baseUrl, token) {
     '你正在协助排查「Murphy短剧」桌面端的播放与取源策略异常。请仅通过以下受控本机桥接接口（127.0.0.1）读取脱敏诊断、探测上游并提交候选策略（支持 v2 自定义路由与响应提取）：',
     `- Base URL: ${baseUrl}`,
     `- Authorization: Bearer ${token}`,
-    '可用接口（5 个）：',
-    '1. GET /v1/diagnostics — 获取脱敏后的本地播放诊断、测试样本 vid 与路由探活结果',
+    '可用接口（6 个）：',
+    '1. GET /v1/diagnostics — 获取脱敏后的本地播放诊断、测试样本 vid、路由探活结果与抖音登录状态摘要',
     '2. GET /v1/policy — 获取当前生效策略与 v2 白名单字段 Schema（支持 custom_* 路由、extract 响应提取、任意公网 HTTPS 的 auth=none 路由）',
     '3. POST /v1/upstream/probe — 提交 {"url":"https://...","method":"GET","auth":"player|v5|none","values":{...},"body":{...},"headers":{...}} 实测上游接口，返回状态码与脱敏 JSON 骨架（自动拦内网 IP 且不带用户 Cookie）',
     '4. POST /v1/policy/test — 提交 {"routes":[...]} 做安全校验 + 内存沙盒试播 + 视频流 Range 实测（不修改线上策略）',
     '5. POST /v1/policy/apply — 提交 {"routes":[...],"label":"修复说明","diagnosis":"原因说明"}，沙盒真播通过后推送到桌面端「播放诊断」待用户一键确认应用',
+    '6. POST /v1/douyin/cookielogin — 使用本机已加密保存的抖音 Cookie 重新登录内嵌抖音会话（也可提交 {"cookie":"..."} 导入并加密保存后登录）；Cookie 仅在本机使用，返回脱敏登录状态',
     '要求：先调用 GET /v1/diagnostics 与 GET /v1/policy；若内置路由失效，用 POST /v1/upstream/probe 实测上游并构造自定义路由/extract 规则，先用 POST /v1/policy/test 验证拿到真实可播流后再调用 POST /v1/policy/apply。',
   ].join('\n');
   return { promptTemplate, curlExample };
@@ -95,6 +96,7 @@ function createLocalAgentBridge({
   probeUpstream,
   testCandidatePolicy,
   submitCandidateDraft,
+  douyinCookieLogin,
   onStateChange,
   idleTimeoutMs = DEFAULT_IDLE_TIMEOUT_MS,
   now = Date.now,
@@ -304,6 +306,39 @@ function createLocalAgentBridge({
           playback: verified.playback,
           message: '候选策略已通过白名单与沙盒试播验证，请在 Murphy短剧「播放诊断」页面点击确认应用。',
         });
+        return;
+      }
+
+      if (pathname === '/v1/douyin/cookielogin') {
+        if (method !== 'POST') {
+          sendJson(res, 405, { ok: false, error: 'Method Not Allowed' });
+          return;
+        }
+        if (typeof douyinCookieLogin !== 'function') {
+          sendJson(res, 503, { ok: false, error: '抖音 Cookie 登录能力暂不可用' });
+          return;
+        }
+        const body = await readJsonBody(req);
+        try {
+          const result = await douyinCookieLogin({
+            ...(typeof body.cookie === 'string' && body.cookie.trim() ? { cookie: body.cookie } : {}),
+          });
+          sendJson(res, result?.ok ? 200 : 400, {
+            ok: Boolean(result?.ok),
+            saved: result?.saved === true,
+            signedIn: result?.signedIn === true,
+            sessionCookiePresent: result?.sessionCookiePresent === true,
+            cookieCount: Math.max(0, Number(result?.cookieCount) || 0),
+            savedCookieCount: Math.max(0, Number(result?.savedCookieCount) || 0),
+            autoSave: result?.autoSave !== false,
+            encryptionAvailable: result?.encryptionAvailable === true,
+            ...(result?.warning ? { warning: safeErrorText(result.warning) } : {}),
+            ...(result?.detail ? { detail: safeErrorText(result.detail) } : {}),
+            ...(result?.error ? { error: safeErrorText(result.error) } : {}),
+          });
+        } catch (error) {
+          sendJson(res, 400, { ok: false, error: safeErrorText(error?.message || '抖音 Cookie 登录失败') });
+        }
         return;
       }
 

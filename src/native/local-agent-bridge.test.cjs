@@ -34,6 +34,7 @@ function rawRequest({ port, method = 'GET', path = '/v1/diagnostics', headers = 
 
 test('local agent bridge binds 127.0.0.1, enforces token auth, blocks Origin CSRF and DNS rebinding', async () => {
   const submittedDrafts = [];
+  const douyinLoginCalls = [];
   let sandboxPass = true;
   const bridge = createLocalAgentBridge({
     getDiagnostics: async () => ({ platform: 'darwin', routeProbes: [{ id: 'video_tab', ok: true }] }),
@@ -63,6 +64,23 @@ test('local agent bridge binds 127.0.0.1, enforces token auth, blocks Origin CSR
       }
       : { ok: false, error: '沙盒试播无可用流', routeResults: [] }),
     submitCandidateDraft: (draft) => { submittedDrafts.push(draft); },
+    douyinCookieLogin: async (payload) => {
+      douyinLoginCalls.push(payload);
+      if (payload?.cookie && !payload.cookie.includes('sessionid=')) {
+        return { ok: false, error: 'Cookie 中缺少 sessionid' };
+      }
+      return {
+        ok: true,
+        saved: true,
+        signedIn: true,
+        sessionCookiePresent: true,
+        cookieCount: 3,
+        savedCookieCount: 3,
+        autoSave: true,
+        encryptionAvailable: true,
+        detail: '已应用抖音 Cookie 登录',
+      };
+    },
   });
 
   try {
@@ -167,6 +185,40 @@ test('local agent bridge binds 127.0.0.1, enforces token auth, blocks Origin CSR
     assert.equal(submittedDrafts.length, 1);
     assert.equal(submittedDrafts[0].source, 'local-agent');
     assert.equal(submittedDrafts[0].sandboxVerified, true);
+
+    // 8b. POST /v1/douyin/cookielogin applies saved cookie or imports one without leaking it
+    const cookieApply = await rawRequest({
+      port: started.port,
+      method: 'POST',
+      path: '/v1/douyin/cookielogin',
+      headers: { Authorization: `Bearer ${started.token}` },
+      body: {},
+    });
+    assert.equal(cookieApply.status, 200);
+    assert.equal(cookieApply.json.ok, true);
+    assert.equal(cookieApply.json.signedIn, true);
+    assert.equal(cookieApply.json.cookieCount, 3);
+    assert.deepEqual(douyinLoginCalls.at(-1), {});
+    const cookieImport = await rawRequest({
+      port: started.port,
+      method: 'POST',
+      path: '/v1/douyin/cookielogin',
+      headers: { Authorization: `Bearer ${started.token}` },
+      body: { cookie: 'sessionid=secret-cookie-value; ttwid=wid' },
+    });
+    assert.equal(cookieImport.status, 200);
+    assert.equal(cookieImport.json.ok, true);
+    assert.ok(!cookieImport.text.includes('secret-cookie-value'));
+    assert.equal(douyinLoginCalls.at(-1).cookie, 'sessionid=secret-cookie-value; ttwid=wid');
+    const cookieFail = await rawRequest({
+      port: started.port,
+      method: 'POST',
+      path: '/v1/douyin/cookielogin',
+      headers: { Authorization: `Bearer ${started.token}` },
+      body: { cookie: 'ttwid=anonymous' },
+    });
+    assert.equal(cookieFail.status, 400);
+    assert.equal(cookieFail.json.ok, false);
 
     // 9. Token rotation invalidates old token immediately
     const rotated = bridge.rotateToken();

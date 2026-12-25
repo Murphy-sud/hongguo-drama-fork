@@ -18,6 +18,7 @@ import ShortcutSettings from './ShortcutSettings';
 import StealthWakeRegion from './StealthWakeRegion.jsx';
 import CustomSources from './CustomSources';
 import BuiltinSources from './BuiltinSources';
+import DouyinLoginPanel from './DouyinLoginPanel';
 import AnnouncementSettings from './AnnouncementSettings';
 import { Settings, Folder, Check, Globe, X, RefreshCw, AlertCircle } from './icons';
 
@@ -115,6 +116,7 @@ function SettingsPage({ active = true, preview = false, appInfo = null, wakeRegi
     picture_in_picture_mode: 'custom',
     lights_off_mode: false,
     pure_watch_mode: false,
+    save_douyin_login: true,
     background_compat_transcode: false,
     tray_enabled: false,
     mouse_passthrough_key: 'CommandOrControl+Shift+T',
@@ -286,7 +288,7 @@ function SettingsPage({ active = true, preview = false, appInfo = null, wakeRegi
   const toggleInstantSwitch = async (key, checked) => {
     if (!settings || instantSwitchPending.current.has(key) || savingRef.current) return;
     instantSwitchPending.current.add(key);
-    const previous = key === 'download_allow_lower_quality'
+    const previous = key === 'download_allow_lower_quality' || key === 'save_douyin_login'
       ? settings[key] !== false
       : settings[key] === true;
     const nextValue = !!checked;
@@ -580,6 +582,26 @@ function SettingsPage({ active = true, preview = false, appInfo = null, wakeRegi
               <em>{t("默认关闭。勾选立即生效：隐藏热播推荐、沉浸刷剧、红果账号与弹幕/评论互动，仅保留本机观看记录且不触发云端同步；关闭后恢复原有设置与数据。")}</em>
             </span>
           </label>
+        </div>
+      </section>
+      <section className="settings-card" aria-label={t("登录信息保存")}>
+        <div className="settings-group">
+          <span className="settings-label">{t("登录信息保存")}</span>
+          <label className="proxy-switch-row">
+            <input
+              type="checkbox"
+              aria-label={t("加密保存抖音登录信息")}
+              checked={settings.save_douyin_login !== false}
+              disabled={instantSwitchSaving.save_douyin_login}
+              onChange={event => toggleInstantSwitch('save_douyin_login', event.target.checked)}
+            />
+            <span className="proxy-switch-text">
+              {t("加密保存抖音登录信息")}
+              <em>{t("默认开启。自动把抖音网页登录后的 Cookie 用系统安全存储加密备份到本机，并随便携版资料迁移；启动或会话丢失时自动恢复。关闭后仅保留浏览器会话当前状态。")}</em>
+            </span>
+          </label>
+          <DouyinLoginPanel compact />
+          <p className="settings-hint">{t("红果账号登录态同样由系统安全存储加密保存在 account-session.bin，并已包含在便携版资料迁移列表中。")}</p>
         </div>
       </section>
       <section className="settings-card" aria-label={t("下载画质降级")}>

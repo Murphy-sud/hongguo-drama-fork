@@ -23,6 +23,26 @@ function sanitizeDiagnosticText(input, maxLength = 300) {
   return Array.from(text).slice(0, maxLength).join('');
 }
 
+function sanitizeDouyinLoginStatus(input) {
+  const source = input && typeof input === 'object'
+    ? (input.status && typeof input.status === 'object' ? input.status : input)
+    : {};
+  const savedAt = Number(source.savedAt);
+  const updatedAt = Number(source.updatedAt);
+  return {
+    saved: source.saved === true,
+    signedIn: source.signedIn === true,
+    sessionCookiePresent: source.sessionCookiePresent === true,
+    cookieCount: Math.max(0, Math.min(500, Number(source.cookieCount) || 0)),
+    savedCookieCount: Math.max(0, Math.min(500, Number(source.savedCookieCount) || 0)),
+    autoSave: source.autoSave !== false,
+    encryptionAvailable: source.encryptionAvailable === true,
+    ...(Number.isFinite(savedAt) && savedAt > 0 ? { savedAt } : {}),
+    ...(Number.isFinite(updatedAt) && updatedAt > 0 ? { updatedAt } : {}),
+    ...(source.warning ? { warning: sanitizeDiagnosticText(source.warning, 160) } : {}),
+  };
+}
+
 function sanitizeRouteProbes(probes) {
   if (!Array.isArray(probes)) return [];
   const out = [];
@@ -63,6 +83,7 @@ function buildSanitizedDiagnosticsContext(input = {}) {
     sampleVid = '',
     network: existingNetwork = null,
     policy: existingPolicy = null,
+    douyinLogin: existingDouyinLogin = null,
   } = input && typeof input === 'object' ? input : {};
 
   const safePlatform = ['darwin', 'win32', 'linux'].includes(platform) ? platform : 'other';
@@ -123,6 +144,7 @@ function buildSanitizedDiagnosticsContext(input = {}) {
       routes: safeRoutes,
     },
     routeProbes: sanitizeRouteProbes(routeProbes),
+    douyinLogin: sanitizeDouyinLoginStatus(existingDouyinLogin),
   };
 }
 
@@ -162,7 +184,9 @@ function buildStrategyRepairPrompt(context, { allowTools = false, maxTurns = DEF
     '   {"action":"test_policy","thought":"验证这条策略能否拿到真实可播视频流","routes":[...]}',
     '3. 若怀疑匿名设备被风控（如 110001 / 全线空响应），可轮换匿名设备指纹后重测：',
     '   {"action":"rotate_device","thought":"换新设备指纹排查风控"}',
-    '4. 确认找到真可播策略（或确认仅本地网络/签名算法变更无法靠策略修复）后结束：',
+    '4. 若需要重新应用本机已加密保存的抖音 Cookie 登录（Cookie 仅在本机使用，不会发送给 AI），可执行抖音 Cookie 登录：',
+    '   {"action":"douyin_cookielogin","thought":"重新应用本机保存的抖音 Cookie 登录"}',
+    '5. 确认找到真可播策略（或确认仅本地网络/签名算法变更无法靠策略修复）后结束：',
     '   {"action":"finish","thought":"总结依据","diagnosis":"一句话人话诊断结论","suggestions":["具体建议1"],"candidateRoutes":[...]}',
     '',
     '排障原则：',
@@ -293,6 +317,9 @@ function parseAgentTurnAction(rawText) {
   if (action === 'rotate_device') {
     return { action: 'rotate_device', thought };
   }
+  if (action === 'douyin_cookielogin' || action === 'douyin_cookie_login' || action === 'cookielogin') {
+    return { action: 'douyin_cookielogin', thought };
+  }
   // Default / explicit finish (also supports legacy single-shot JSON without action field)
   return { action: 'finish', thought, rawParsed: parsed };
 }
@@ -340,6 +367,7 @@ async function runAiStrategyDiagnosis({
   probePolicy,
   probeUpstream,
   rotateDevice,
+  douyinCookieLogin,
   currentPolicy = null,
   signal,
   timeoutMs = DEFAULT_TOTAL_TIMEOUT_MS,
@@ -385,7 +413,7 @@ async function runAiStrategyDiagnosis({
       : '已完成本地脱敏诊断采集',
   });
 
-  const allowTools = typeof probeUpstream === 'function' || typeof probePolicy === 'function';
+  const allowTools = typeof probeUpstream === 'function' || typeof probePolicy === 'function' || typeof douyinCookieLogin === 'function';
   const fallbackRevision = Math.max(2, Number(diagnosticsContext.policy.revision || 0) + 1);
   const { systemPrompt, userPrompt } = buildStrategyRepairPrompt(diagnosticsContext, {
     allowTools,
@@ -465,7 +493,7 @@ async function runAiStrategyDiagnosis({
       if (!allowTools || turn >= turnLimit) throw parseErr;
       messages.push({
         role: 'user',
-        content: `上一轮输出不是合法 JSON（${parseErr.message}）。请严格只返回一个合法 JSON 对象（action 为 probe_upstream / test_policy / rotate_device / finish 之一）。`,
+        content: `上一轮输出不是合法 JSON（${parseErr.message}）。请严格只返回一个合法 JSON 对象（action 为 probe_upstream / test_policy / rotate_device / douyin_cookielogin / finish 之一）。`,
       });
       continue;
     }
@@ -554,6 +582,54 @@ async function runAiStrategyDiagnosis({
       messages.push({
         role: 'user',
         content: `【第 ${turn} 轮 rotate_device 结果】\n${JSON.stringify(observation)}\n\n剩余 ${turnLimit - turn} 轮，请继续 probe_upstream / test_policy 或 finish。`,
+      });
+      continue;
+    }
+
+    if (turnAction.action === 'douyin_cookielogin') {
+      emit({
+        stage: 'invoke',
+        status: 'running',
+        turn,
+        detail: `第 ${turn}/${turnLimit} 轮：正在应用本机加密保存的抖音 Cookie 登录…`,
+      });
+      const loginStart = Date.now();
+      let observation;
+      if (typeof douyinCookieLogin !== 'function') {
+        observation = { ok: false, error: '当前运行环境未启用抖音 Cookie 登录能力' };
+      } else {
+        try {
+          const result = await douyinCookieLogin({ signal });
+          observation = {
+            ok: result?.ok === true || (result?.success === true && (result?.signedIn === true || result?.sessionCookiePresent === true)),
+            ...sanitizeDouyinLoginStatus(result?.status && typeof result.status === 'object' ? result.status : result),
+            ...(result?.detail ? { detail: sanitizeDiagnosticText(result.detail, 160) } : {}),
+            ...(result?.error ? { error: sanitizeDiagnosticText(result.error, 180) } : {}),
+          };
+        } catch (loginErr) {
+          observation = { ok: false, error: sanitizeDiagnosticText(loginErr?.message || '抖音 Cookie 登录失败', 180) };
+        }
+      }
+      agentTrace.push({
+        turn,
+        action: 'douyin_cookielogin',
+        thought: turnAction.thought,
+        ok: Boolean(observation?.ok),
+        elapsedMs: Date.now() - loginStart,
+        summary: observation?.ok
+          ? `抖音 Cookie 登录成功（${observation.cookieCount} 个 Cookie，已恢复登录态）`
+          : `抖音 Cookie 登录未完成：${sanitizeDiagnosticText(observation?.error || observation?.warning || '未检测到登录态', 120)}`,
+      });
+      emit({
+        stage: 'invoke',
+        status: 'running',
+        turn,
+        detail: agentTrace[agentTrace.length - 1].summary,
+      });
+      if (turn >= turnLimit) break;
+      messages.push({
+        role: 'user',
+        content: `【第 ${turn} 轮 douyin_cookielogin 结果】\n${JSON.stringify(observation, null, 2)}\n\n剩余 ${turnLimit - turn} 轮。请根据结果继续 probe_upstream / test_policy 或用 finish 结束。`,
       });
       continue;
     }
@@ -767,6 +843,7 @@ module.exports = {
   sanitizeDiagnosticText,
   sanitizeRouteProbes,
   buildSanitizedDiagnosticsContext,
+  sanitizeDouyinLoginStatus,
   buildStrategyRepairPrompt,
   buildExternalAiPrompt,
   extractJsonObject,

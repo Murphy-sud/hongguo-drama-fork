@@ -127,7 +127,36 @@ git status --short
 ### 3.5 侧边栏底部作者信息
 
 - 侧边栏底部左侧从原项目名称改为：`关于作者Murphy`
-- 右侧保留版本号显示，例如 `v0.0.6`
+- 右侧保留版本号显示，例如 `v0.0.7`
+
+### 3.6 抖音内嵌全屏/清屏与脚本设置面板美化
+
+- 抖音内嵌网页全屏修复：
+  - `WebContentsView` 不支持网页原生全屏时，点击全屏按钮或按 `H` 会由应用接管全屏。
+  - 全屏时窗口进入系统全屏，内嵌视图铺满整个内容区域；退出后恢复原窗口大小与视频区域边界。
+  - 支持再次点击全屏按钮、按 `H` 或按 `Esc` 退出全屏；切换页面、隐藏内嵌视图或销毁视图时自动退出全屏。
+  - 自动尝试进入抖音网页全屏布局，必要时使用内嵌全屏兜底样式，保证视频区域铺满窗口。
+  - 进入全屏时自动开启「清屏」隐藏界面元素，退出全屏时恢复进入前的清屏状态；`J` 键可独立切换清屏。
+- 「抖音优化-设置」面板外观优化：
+  - 向脚本 Shadow DOM 注入应用专属深色玻璃风格，圆角面板、柔和阴影与暗色遮罩。
+  - 侧栏分类、分组卡片、行悬停、按钮、输入框、开关与滚动条统一使用应用红玫瑰强调色。
+  - 窄窗口下自动缩小面板与侧栏间距，适配竖屏/小窗布局。
+  - 通过 `attachShadow` 补丁与 DOM 监听自动注入样式，不修改内置油猴脚本原文。
+
+### 3.7 登录信息保存与 AI 诊断抖音 Cookie 登录
+
+- 登录信息保存设置：
+  - 「设置」新增「登录信息保存」卡片，可开关「加密保存抖音登录信息」（默认开启）。
+  - 抖音内嵌网页登录 Cookie 变化时自动用系统安全存储加密备份到 `userData/douyin-login.bin`；启动或会话 Cookie 丢失时自动恢复缺失项，不覆盖现有登录态。
+  - 关闭自动保存后仅保留当前浏览器会话；内嵌网页退出登录或执行「清除登录数据」时同步清除已保存的抖音登录备份。
+  - `douyin-login.bin` 已加入 Windows 便携版资料迁移列表；红果账号登录态继续加密保存在 `account-session.bin` 并同样随便携资料迁移。
+  - 支持「同步当前登录」「应用已保存登录」「清除已保存登录」。
+- 播放诊断（AI 诊断）新增抖音 Cookie 登录：
+  - 页面内新增「抖音 Cookie 登录」面板，可粘贴本人浏览器登录后的 Cookie（`Cookie:` 请求头或 `name=value; ...`），保存并登录内嵌抖音会话。
+  - 支持从内嵌网页同步登录信息、重新应用已保存登录、清除已保存登录与退出抖音登录，并展示登录状态、Cookie 数量、保存时间与加密存储状态。
+  - AI 诊断上下文新增脱敏 `douyinLogin` 状态（是否已保存、是否已登录、Cookie 数量、加密状态等，不包含 Cookie 值）。
+  - AI 多轮自检新增 `douyin_cookielogin` 动作，可重新应用本机加密保存的抖音 Cookie 登录态；本机 Agent 桥接新增 `POST /v1/douyin/cookielogin` 接口（可选用 `{ "cookie": "..." }` 导入并加密保存后登录，返回脱敏状态，不回显 Cookie 值）。
+  - 新增模块 `src/native/douyin-login.js` 与离线回归 `src/native/douyin-login.test.cjs`。
 
 ## 4. 文件清单
 
@@ -137,9 +166,12 @@ git status --short
 - `src/native/douyin-preload.js`
 - `src/native/douyin-web.test.cjs`
 - `src/native/douyin-preload.test.cjs`
+- `src/native/douyin-login.js`
+- `src/native/douyin-login.test.cjs`
 - `src/native/userscripts/douyin-optimize/`（脚本、依赖库、README）
 - `src/components/DouyinWeb.jsx`
 - `src/components/DouyinWeb.css`
+- `src/components/DouyinLoginPanel.jsx`
 - `src/themeBackground.js`
 - `src/visualStyleModel.mjs`
 - `src/components/VisualStyle.jsx`
@@ -150,13 +182,19 @@ git status --short
 ### 4.2 修改的原项目文件
 
 - `main.js`
-  - 引入并创建抖音网页控制器
-  - 抖音 IPC 接口
+  - 引入并创建抖音网页控制器与抖音登录信息服务
+  - 抖音 IPC 接口与抖音 Cookie 登录/同步/清除接口
+  - 抖音登录设置 `save_douyin_login` 与便携数据迁移
   - 抖音会话加入代理管理
   - 窗口打开/关闭时创建与清理抖音控制器
   - 主框架导航时隐藏内嵌视图
 - `preload.js`
   - 暴露抖音状态/位置/显隐/命令/状态监听 API
+  - 暴露抖音 Cookie 登录状态/导入/同步/应用/清除/事件监听 API
+- `src/native/strategy-diagnose.js`、`src/native/strategy-hub-ipc.js`、`src/native/local-agent-bridge.js`
+  - AI 诊断上下文新增脱敏抖音登录状态、`douyin_cookielogin` 动作与本机桥接 `POST /v1/douyin/cookielogin`
+- `src/components/Settings.jsx`、`src/components/DiagnosticsSettings.jsx`
+  - 登录信息保存设置卡片与抖音 Cookie 登录面板
 - `src/App.jsx`
   - 接入抖音网页页面
   - 接入视觉风格页面

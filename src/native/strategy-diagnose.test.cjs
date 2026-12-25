@@ -375,3 +375,64 @@ test('multi-turn AI agent loop probes upstream, iterates on failed stream check,
   assert.equal(run.sandbox.playback.streamVerified, true);
   assert.equal(run.sandbox.playback.streamStatus, 206);
 });
+
+test('AI diagnosis context sanitizes Douyin login state and supports douyin_cookielogin action', async () => {
+  const ctx = strategyDiagnose.buildSanitizedDiagnosticsContext({
+    appVersion: '0.0.7',
+    douyinLogin: {
+      saved: true,
+      signedIn: false,
+      sessionCookiePresent: false,
+      cookieCount: 4,
+      savedCookieCount: 6,
+      autoSave: true,
+      encryptionAvailable: true,
+      savedAt: 1766700000000,
+      warning: 'cookie sessionid=must-not-leak',
+      cookie: 'sessionid=must-not-leak',
+    },
+  });
+  assert.equal(ctx.douyinLogin.saved, true);
+  assert.equal(ctx.douyinLogin.savedCookieCount, 6);
+  assert.ok(!JSON.stringify(ctx).includes('must-not-leak'));
+
+  let turn = 0;
+  let loginCalls = 0;
+  const progress = [];
+  const run = await strategyDiagnose.runAiStrategyDiagnosis({
+    engineConfig: { mode: 'local-agent', agentId: 'codex' },
+    collectContext: async () => ({
+      activePolicy: { revision: 2, routes: [{ id: 'video_tab', order: 10, auth: 'player' }] },
+      routeProbes: [],
+      douyinLogin: { saved: true, signedIn: false, cookieCount: 0, savedCookieCount: 3 },
+    }),
+    douyinCookieLogin: async () => {
+      loginCalls += 1;
+      return { ok: true, saved: true, signedIn: true, cookieCount: 4, savedCookieCount: 4, autoSave: true, encryptionAvailable: true };
+    },
+    runPrompt: async ({ systemPrompt, messages }) => {
+      turn += 1;
+      if (turn === 1) {
+        assert.match(systemPrompt, /douyin_cookielogin/);
+        return { text: JSON.stringify({ action: 'douyin_cookielogin', thought: '恢复抖音登录态' }) };
+      }
+      assert.match(messages[messages.length - 1].content, /"signedIn": true/);
+      return {
+        text: JSON.stringify({
+          action: 'finish',
+          thought: '登录态已恢复',
+          diagnosis: '本机抖音 Cookie 登录态已重新应用',
+          suggestions: ['继续观察播放'],
+          candidateRoutes: [],
+        }),
+      };
+    },
+    onProgress: event => progress.push(event),
+    currentPolicy: { revision: 2, routes: [{ id: 'video_tab', order: 10, auth: 'player' }] },
+  });
+  assert.equal(run.success, true);
+  assert.equal(loginCalls, 1);
+  assert.equal(run.turnsUsed, 2);
+  assert.ok(run.agentTrace.some(item => item.action === 'douyin_cookielogin' && item.ok));
+  assert.ok(progress.some(item => /抖音 Cookie 登录/.test(item.detail || '')));
+});
