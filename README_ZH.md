@@ -41,8 +41,8 @@
 - **GitHub 发布页：** [最新 Release](https://github.com/Murphy-sud/hongguo-drama-fork/releases/latest)
 - 安装包类型：
   - Windows NSIS 安装版：`hongguo-drama-fork-0.0.12-win-x64-setup.exe`
-  - 单文件便携版：`Murphy短剧-0.0.12-便携版.exe`
-  - 目录直跑便携 ZIP
+  - 单文件便携版：`hongguo-drama-fork-0.0.12-win-x64.exe`
+  - 目录直跑便携 ZIP：`hongguo-drama-fork-0.0.12-win-x64.zip`
 
 Windows 可执行文件未签名；如遇 Microsoft Defender SmartScreen 提示，选择 **「更多信息」→「仍要运行」** 即可。
 

@@ -43,8 +43,8 @@ This fork currently publishes **Windows x64** builds only. Upstream macOS/Linux 
 - **GitHub Releases:** [Latest Release](https://github.com/Murphy-sud/hongguo-drama-fork/releases/latest)
 - Package types:
   - Windows NSIS installer: `hongguo-drama-fork-0.0.12-win-x64-setup.exe`
-  - Single-file portable EXE: `Murphy短剧-0.0.12-便携版.exe`
-  - Unpacked portable ZIP
+  - Single-file portable EXE: `hongguo-drama-fork-0.0.12-win-x64.exe`
+  - Unpacked portable ZIP: `hongguo-drama-fork-0.0.12-win-x64.zip`
 
 The Windows executables are unsigned. If Microsoft Defender SmartScreen warns, choose **More info → Run anyway**.
 
