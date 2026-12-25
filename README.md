@@ -63,6 +63,7 @@ The Windows executables are unsigned. If Microsoft Defender SmartScreen warns, c
   - Isolated embedded `WebContentsView` session (`persist:douyin-web`) with a strict Douyin host allowlist
   - Built-in userscript host with GM API compatibility (`GM_getValue/SetValue`, `GM_xmlhttpRequest`, `GM_download`, GM menu commands, etc.)
   - Bundled third-party userscript **抖音优化** by WhiteSevs with its dependency libraries
+  - In-app fullscreen / clean mode and dark glass styling for the userscript settings panel
 - **Script updates**
   - Manual "Check script" with GitHub Raw / jsDelivr / GitMirror mirrors
   - Follows the app's system or local custom proxy
@@ -70,16 +71,71 @@ The Windows executables are unsigned. If Microsoft Defender SmartScreen warns, c
 - **Douyin Downloads**
   - Saves to a sibling `douyinvideo` folder of the configured download root by default
   - Supports custom save folder, open folder/location, checkbox selection and batch deletion
-  - Persists download records and shows them in the "Downloads" sub-tab
+  - Download task center shows waiting / active / paused tasks with progress, speed and ETA, with pause, resume, cancel and retry
+  - Persists download records and shows them in the "Downloads" sub-tab, with search, sorting, type filter, rename, copy path, re-download and directory scan
   - Handles cross-origin `Referer` safely for GM downloads
 - **Visual Style**
   - Sidebar "Visual Style" opens a customization page
   - Theme mode: Follow System / Light / Dark
   - Custom UI background image with overlay transparency and an interactive crop editor (drag + 8 resize handles)
+- **Login storage & AI diagnostics**
+  - Douyin login cookies are encrypted with the system secure storage and can travel with portable data
+  - Playback Diagnostics adds "Douyin Cookie Login"; AI diagnostics can re-apply the session via `douyin_cookielogin`
+- **Update center & domestic mirrors**
+  - Dedicated "Check for Updates" page with speed tests for Huawei Cloud, Tsinghua TUNA, USTC, Alibaba Cloud and public GitHub mirrors
+  - Automatically selects the fastest working mirror, falls back to the next mirror on failure, shows live progress, verifies SHA-256 and supports a custom download folder
+- **Application icon & sidebar**
+  - The Murphy panda icon replaces the app icon and sidebar brand icon
+  - Sidebar footer shows "关于作者Murphy" and the current version
 - **UI refinements**
-  - Update card only appears after the user explicitly opens the update entry
+  - Removed the global update card; sidebar and settings entries now open the dedicated Update page
   - Removed the old Douyin loading/address box
-  - Sidebar footer shows author attribution and version
+
+---
+
+## Screenshots (Windows 0.0.12)
+
+Only screenshots of feature pages added or updated by this fork are included below (click an image to view the full-size file):
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/windows-v0.0.12-douyin.webp"><img src="docs/screenshots/windows-v0.0.12-douyin.webp" alt="Douyin Web page" width="100%"></a><br>
+      <strong>Douyin Web page</strong>: isolated embedded session with script toolbar
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/windows-v0.0.12-douyin-script.webp"><img src="docs/screenshots/windows-v0.0.12-douyin-script.webp" alt="Douyin userscript settings panel" width="100%"></a><br>
+      <strong>抖音优化 Settings panel</strong>: dark glass styling
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/windows-v0.0.12-douyin-downloads.webp"><img src="docs/screenshots/windows-v0.0.12-douyin-downloads.webp" alt="Douyin Downloads folder" width="100%"></a><br>
+      <strong>Douyin Downloads</strong>: search, sort, type filter, rename and re-download
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/windows-v0.0.12-diagnostics.webp"><img src="docs/screenshots/windows-v0.0.12-diagnostics.webp" alt="Playback Diagnostics" width="100%"></a><br>
+      <strong>Playback Diagnostics</strong>: AI self-check, Douyin Cookie Login and local tools
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/windows-v0.0.12-update.webp"><img src="docs/screenshots/windows-v0.0.12-update.webp" alt="Check for Updates" width="100%"></a><br>
+      <strong>Check for Updates</strong>: dedicated page with domestic mirror speed tests and downloads
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/windows-v0.0.12-settings.webp"><img src="docs/screenshots/windows-v0.0.12-settings.webp" alt="Settings" width="100%"></a><br>
+      <strong>Settings</strong>: login storage and sidebar module controls
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/windows-v0.0.12-visual-style.webp"><img src="docs/screenshots/windows-v0.0.12-visual-style.webp" alt="Visual Style" width="100%"></a><br>
+      <strong>Visual Style</strong>: theme mode, background image and overlay opacity
+    </td>
+    <td width="50%" align="center" valign="top"></td>
+  </tr>
+</table>
 
 ---
 

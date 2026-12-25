@@ -179,6 +179,18 @@ git status --short
   - 支持下载完成后直接打开文件所在位置（`shell.showItemInFolder`）及打开下载的安装包。
 - 新增模块 `src/native/update-center.js`、离线回归 `src/native/update-center.test.cjs` 与页面组件 `src/components/UpdateCenter.jsx`、`src/components/UpdateCenter.css`。
 
+### 3.10 界面截图索引（Windows 0.0.12）
+
+以下截图只覆盖本分支新增功能页与更新位置，存放于 `docs/screenshots/` 并已展示在 `README.md` / `README_ZH.md`：
+
+- 抖音网页（内嵌会话与脚本工具栏）：[`windows-v0.0.12-douyin.webp`](screenshots/windows-v0.0.12-douyin.webp)
+- 抖音优化-设置面板（深色玻璃风格）：[`windows-v0.0.12-douyin-script.webp`](screenshots/windows-v0.0.12-douyin-script.webp)
+- 抖音下载目录（记录搜索、排序、筛选与文件操作）：[`windows-v0.0.12-douyin-downloads.webp`](screenshots/windows-v0.0.12-douyin-downloads.webp)
+- 播放诊断（AI 自检、抖音 Cookie 登录与本机排障工具）：[`windows-v0.0.12-diagnostics.webp`](screenshots/windows-v0.0.12-diagnostics.webp)
+- 检查更新（独立页面与国内镜像源测速）：[`windows-v0.0.12-update.webp`](screenshots/windows-v0.0.12-update.webp)
+- 软件设置（登录信息保存、侧边栏功能模块）：[`windows-v0.0.12-settings.webp`](screenshots/windows-v0.0.12-settings.webp)
+- 视觉风格（主题模式、背景图片与覆盖透明度）：[`windows-v0.0.12-visual-style.webp`](screenshots/windows-v0.0.12-visual-style.webp)
+
 ## 4. 文件清单
 
 ### 4.1 新增文件

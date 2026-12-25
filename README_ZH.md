@@ -62,6 +62,7 @@ Windows 可执行文件未签名；如遇 Microsoft Defender SmartScreen 提示�
   - 严格限制抖音官方域名白名单
   - 内置 GM API 兼容层（存储、`GM_xmlhttpRequest`、`GM_download`、脚本菜单等）
   - 内置 WhiteSevs 的第三方用户脚本「抖音优化」及依赖库
+  - 支持内嵌全屏 / 清屏，脚本设置面板深色玻璃风格美化
 - **脚本检查更新**
   - 手动检查，多镜像源回退（GitHub Raw / jsDelivr / GitMirror）
   - 遵循应用内系统或手动本地代理设置
@@ -69,16 +70,72 @@ Windows 可执行文件未签名；如遇 Microsoft Defender SmartScreen 提示�
 - **抖音下载目录**
   - 默认保存到应用下载根目录同级的 `douyinvideo` 文件夹
   - 支持自定义保存位置、打开文件夹/所在位置、勾选批量删除
-  - 记录持久化，并显示在「下载目录」子栏目
+  - 下载任务中心实时展示等待 / 下载 / 暂停任务与进度、速度、剩余时间，支持暂停、继续、取消与失败重试
+  - 记录持久化，并显示在「下载目录」子栏目；支持搜索、排序、按文件类型筛选、重命名、复制路径、重新下载与扫描目录补登记
   - GM 下载跨域请求自动处理 `Referer`，避免 `ERR_BLOCKED_BY_CLIENT`
 - **视觉风格**
   - 侧边栏「视觉风格」进入独立设置页
   - 主题模式：跟随系统 / 浅色 / 深色
   - 自定义 UI 背景图片、覆盖透明度与可拖动/缩放的裁剪编辑器
+- **登录信息保存与 AI 诊断**
+  - 抖音登录 Cookie 使用系统安全存储加密备份到本机，可随便携版迁移
+  - 播放诊断新增「抖音 Cookie 登录」，AI 诊断可通过 `douyin_cookielogin` 重新应用登录态
+- **检查更新页面与国内镜像源**
+  - 独立「检查更新」页，支持华为云、清华 TUNA、中科大 USTC、阿里云与公共 GitHub 加速镜像测速
+  - 按测速结果自动勾选最快镜像，失败自动切换，实时进度与 SHA-256 校验，支持自定义下载位置
+- **程序图标与侧边栏**
+  - 使用 Murphy 熊猫图标替换程序图标与侧边栏品牌图标
+  - 侧边栏底部显示「关于作者Murphy」与当前版本
 - **界面优化**
-  - 更新卡片仅在用户主动进入更新入口时显示
+  - 移除全局更新卡片，侧边栏与设置页统一进入独立「检查更新」页面
   - 移除抖音加载地址提示框
   - 侧边栏底部显示作者 Murphy 与版本信息
+
+---
+
+## 界面截图（Windows 0.0.12）
+
+以下截图仅展示本分支新增功能页与更新位置（点击图片查看原图）：
+
+<table>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/windows-v0.0.12-douyin.webp"><img src="docs/screenshots/windows-v0.0.12-douyin.webp" alt="抖音网页" width="100%"></a><br>
+      <strong>抖音网页</strong>：内嵌独立会话与脚本工具栏
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/windows-v0.0.12-douyin-script.webp"><img src="docs/screenshots/windows-v0.0.12-douyin-script.webp" alt="抖音优化脚本设置面板" width="100%"></a><br>
+      <strong>抖音优化-设置面板</strong>：深色玻璃风格美化
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/windows-v0.0.12-douyin-downloads.webp"><img src="docs/screenshots/windows-v0.0.12-douyin-downloads.webp" alt="抖音下载目录" width="100%"></a><br>
+      <strong>抖音下载目录</strong>：记录搜索、排序、类型筛选、重命名与重新下载
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/windows-v0.0.12-diagnostics.webp"><img src="docs/screenshots/windows-v0.0.12-diagnostics.webp" alt="播放诊断" width="100%"></a><br>
+      <strong>播放诊断</strong>：AI 自检、抖音 Cookie 登录与本机排障工具
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/windows-v0.0.12-update.webp"><img src="docs/screenshots/windows-v0.0.12-update.webp" alt="检查更新" width="100%"></a><br>
+      <strong>检查更新</strong>：独立页面、国内镜像源测速与下载
+    </td>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/windows-v0.0.12-settings.webp"><img src="docs/screenshots/windows-v0.0.12-settings.webp" alt="软件设置" width="100%"></a><br>
+      <strong>软件设置</strong>：登录信息保存、侧边栏功能模块
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" align="center" valign="top">
+      <a href="docs/screenshots/windows-v0.0.12-visual-style.webp"><img src="docs/screenshots/windows-v0.0.12-visual-style.webp" alt="视觉风格" width="100%"></a><br>
+      <strong>视觉风格</strong>：主题模式、背景图片与覆盖透明度
+    </td>
+    <td width="50%" align="center" valign="top"></td>
+  </tr>
+</table>
 
 ---
 
