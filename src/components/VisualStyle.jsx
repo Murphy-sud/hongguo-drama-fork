@@ -12,6 +12,7 @@ import {
   makeCropRect,
   computeCropOutputSize,
   updateCropRect,
+  centeredCropForAspect,
 } from '../visualStyleModel.mjs';
 import { Image as ImageIcon, Folder, Trash2, Check, X, RefreshCw, Sun, Moon, Edit3 } from './icons';
 import './VisualStyle.css';
@@ -22,6 +23,12 @@ const THEME_CHOICES = [
   { value: 'dark', label: '深色' },
 ];
 const CROP_HANDLES = ['nw', 'n', 'ne', 'e', 'se', 's', 'sw', 'w'];
+const CROP_PRESETS = [
+  { value: 0, label: '整图' },
+  { value: 16 / 9, label: '16:9' },
+  { value: 4 / 3, label: '4:3' },
+  { value: 1, label: '1:1' },
+];
 const CROP_SOURCE_MAX_BYTES = 25 * 1024 * 1024;
 const MAX_STORED_IMAGE_LENGTH = 3_200_000;
 
@@ -88,6 +95,18 @@ export default function VisualStyle({ active = true }) {
     setError('');
     return undefined;
   }, [active]);
+
+  useEffect(() => {
+    if (!cropSession) return undefined;
+    const handleKeyDown = event => {
+      if (event.key === 'Escape' && !busy) {
+        event.preventDefault();
+        setCropSession(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [cropSession, busy]);
 
   useEffect(() => {
     if (!cropDrag) return undefined;
@@ -171,6 +190,11 @@ export default function VisualStyle({ active = true }) {
     reader.readAsDataURL(file);
   };
 
+  const applyCropPreset = aspect => {
+    if (!cropSession) return;
+    setCrop(centeredCropForAspect(cropSession.naturalWidth, cropSession.naturalHeight, aspect));
+  };
+
   const startCropDrag = (event, mode) => {
     if (busy || !cropSession) return;
     const rect = cropStageRef.current?.getBoundingClientRect?.();
@@ -242,6 +266,8 @@ export default function VisualStyle({ active = true }) {
   const display = cropSession
     ? fitDisplaySize(cropSession.naturalWidth, cropSession.naturalHeight, 680, 440)
     : null;
+  const cropPixelWidth = cropSession ? Math.max(1, Math.round(crop.w * cropSession.naturalWidth)) : 0;
+  const cropPixelHeight = cropSession ? Math.max(1, Math.round(crop.h * cropSession.naturalHeight)) : 0;
   const hasBackground = Boolean(background.image);
 
   return (
@@ -358,6 +384,15 @@ export default function VisualStyle({ active = true }) {
               </button>
             </header>
             <p className="visual-style-hint">{t('拖动裁剪框移动区域，拖动边缘或四角调整大小。')}</p>
+            <div className="visual-style-crop-presets" role="group" aria-label={t('常用裁剪比例')}>
+              {CROP_PRESETS.map(preset => (
+                <button key={preset.label} type="button" className="btn-chip" disabled={busy}
+                  onClick={() => applyCropPreset(preset.value)}>
+                  {preset.value === 0 ? t(preset.label) : preset.label}
+                </button>
+              ))}
+              <span className="visual-style-crop-size">{t('裁剪尺寸：{0} × {1}', [cropPixelWidth, cropPixelHeight])}</span>
+            </div>
             <div className="visual-style-crop-stage-wrap">
               <div className="visual-style-crop-stage" ref={cropStageRef} style={{ width: display.width, height: display.height }}>
                 <img src={cropSession.src} alt="" draggable={false} />

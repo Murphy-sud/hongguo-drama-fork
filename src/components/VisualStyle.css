@@ -234,6 +234,20 @@
   color: var(--text-primary);
 }
 
+.visual-style-crop-presets {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.visual-style-crop-size {
+  margin-left: auto;
+  color: var(--text-tertiary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
 .visual-style-crop-stage-wrap {
   display: flex;
   align-items: center;

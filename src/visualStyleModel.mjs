@@ -47,6 +47,24 @@ export function updateCropRect(startCrop, mode, dx, dy) {
   return normalizeCrop({ x, y, w, h });
 }
 
+export function centeredCropForAspect(naturalWidth, naturalHeight, aspect) {
+  const width = Math.max(1, Number(naturalWidth) || 1);
+  const height = Math.max(1, Number(naturalHeight) || 1);
+  const ratio = Number(aspect);
+  if (!Number.isFinite(ratio) || ratio <= 0) return { x: 0, y: 0, w: 1, h: 1 };
+  const imageRatio = width / height;
+  let cropWidth = 1;
+  let cropHeight = 1;
+  if (imageRatio > ratio) cropWidth = ratio / imageRatio;
+  else cropHeight = imageRatio / ratio;
+  return normalizeCrop({
+    x: (1 - cropWidth) / 2,
+    y: (1 - cropHeight) / 2,
+    w: cropWidth,
+    h: cropHeight,
+  });
+}
+
 export function fitDisplaySize(naturalWidth, naturalHeight, maxWidth, maxHeight) {
   const width = Math.max(1, Number(naturalWidth) || 1);
   const height = Math.max(1, Number(naturalHeight) || 1);

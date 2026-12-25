@@ -4,6 +4,7 @@ import {
   MIN_CROP_SIZE,
   normalizeCrop,
   updateCropRect,
+  centeredCropForAspect,
   fitDisplaySize,
   makeCropRect,
   computeCropOutputSize,
@@ -37,6 +38,17 @@ test('crop helpers clamp movement and resizing inside the image', () => {
   assert.equal(normalized.w, 0.8);
   assert.equal(normalized.h, 0.8);
   assert.ok(Math.abs(normalized.y - 0.2) < 1e-9);
+});
+
+test('centered aspect presets fit inside the image without stretching', () => {
+  const wide = centeredCropForAspect(1920, 1080, 1);
+  assert.equal(wide.h, 1);
+  assert.ok(Math.abs(wide.w - 1080 / 1920) < 1e-9);
+  assert.ok(Math.abs(wide.x - (1 - wide.w) / 2) < 1e-9);
+  const tall = centeredCropForAspect(1080, 1920, 16 / 9);
+  assert.equal(tall.w, 1);
+  assert.ok(Math.abs(tall.h - (1080 / 1920) / (16 / 9)) < 1e-9);
+  assert.deepEqual(centeredCropForAspect(800, 600, 0), { x: 0, y: 0, w: 1, h: 1 });
 });
 
 test('display size, pixel crop rect and output size preserve aspect ratio', () => {

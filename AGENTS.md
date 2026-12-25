@@ -3,8 +3,8 @@
 ## 项目改名与版本规则（2026-12-26起）
 
 - 项目统一名称：**hongguo-drama-fork**（应用显示名 **Murphy短剧 / Murphy Drama**），包名 `hongguo-drama-fork`，仓库 `Murphy-sud/hongguo-drama-fork`。
-- 当前对外版本号：`0.0.4`。
-- 版本迭代采用**十进制**递增：末位按十进制整数 +1，例如 `0.0.4` → `0.0.5` → … → `0.0.9` → `0.0.10`，不再使用逢 9 进 1 或日期版本号。
+- 当前对外版本号：`0.0.5`。
+- 版本迭代采用**十进制**递增：末位按十进制整数 +1，例如 `0.0.5` → `0.0.6` → … → `0.0.9` → `0.0.10`，不再使用逢 9 进 1 或日期版本号。
 - 本分支仅发布 **Windows x64** 版本；README 下载与发行说明仅面向 Windows。
 - 必须保留原项目出处与作者：`jackotom/hongguo-drama`（作者 jackotom）、`327044572/hongguo-downloader`、`zhenyong97/hongguo-downloader`、`dawei233/hongguo-drama`（弹幕参考）、WhiteSevs/TamperMonkeyScript（内置油猴脚本）及 `CONTRIBUTORS.md` 中的全部贡献者。
 - 下载与更新入口统一使用 `https://github.com/Murphy-sud/hongguo-drama-fork/releases`；以下旧版下载页规则不再适用于本分支。
