@@ -30,6 +30,8 @@
 > 原项目继续基于 **[327044572/hongguo-downloader](https://github.com/327044572/hongguo-downloader)** 与 **[zhenyong97/hongguo-downloader](https://github.com/zhenyong97/hongguo-downloader)**；时间轴弹幕实现参考了 **[dawei233/hongguo-drama](https://github.com/dawei233/hongguo-drama)**（GPL-3.0）。
 > 原项目作者、社区贡献者与第三方许可完整保留在 [NOTICE](NOTICE)、[CONTRIBUTORS.md](CONTRIBUTORS.md) 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。本分支继续遵循 **GPL-3.0** 许可。
 
+> 哈哈哈哈哈哈哈哈哈哈，道爷我悟了，抖音是因，红果是果，南天门，白玉京我看到了，哈哈哈哈哈哈哈，我全都看到了，今晚谁也别想阻止我参悟这生死大道，哈哈哈哈哈哈
+
 ---
 
 ## 下载与安装（仅 Windows x64）
