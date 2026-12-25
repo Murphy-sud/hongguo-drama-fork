@@ -2,6 +2,7 @@
  * IPC handlers for in-app update checking, downloading, cancellation, and installation.
  */
 const { DOWNLOAD_PAGE_URL } = require('./app-update');
+const { createUpdateCenterService } = require('./update-center');
 function registerAppUpdateIpc({
   ipcMain,
   app,
@@ -32,8 +33,11 @@ function registerAppUpdateIpc({
   getUpdateDownloadGeneration,
   bumpUpdateDownloadGeneration,
   getInstallBlocker,
+  dialog,
+  saveUpdateDownloadDir,
 }) {
   let updateRequest = null;
+  let updateCenter = null;
 
   function isWinPortableSelfReplace() {
     if (proc.platform !== 'win32') return false;
@@ -72,6 +76,46 @@ function registerAppUpdateIpc({
   async function syncSessionProxy(targetSession) {
     if (!targetSession) return;
     await applyProxyToSession(proxyManager.desired || resolveProxyConfig(getCurrentSettings()), [targetSession]);
+  }
+
+  function preferredUpdateAssetKind() {
+    if (proc.platform !== 'win32') return 'setup';
+    try {
+      const { resolvePortableUpdateTarget } = require('./win-portable-updater');
+      const target = resolvePortableUpdateTarget({ platform: proc.platform, env: proc.env, execPath: proc.execPath });
+      if (target) return target.mode === 'dir' ? 'zip' : 'portable';
+    } catch (_) {}
+    return 'setup';
+  }
+
+  function getUpdateCenter() {
+    if (!updateCenter) {
+      updateCenter = createUpdateCenterService({
+        axios,
+        app,
+        shell,
+        dialog,
+        getMainWindow,
+        getSessionFetch,
+        syncDefaultSessionProxy: async () => {
+          const ses = getDefaultSession?.();
+          if (ses) await syncSessionProxy(ses);
+        },
+        getCurrentSettings,
+        saveUpdateDownloadDir,
+        sendState: state => sendToRenderer('update-download-progress', state),
+        currentVersion: APP_VERSION,
+        preferredAssetKind: preferredUpdateAssetKind,
+        isPreview: IS_PREVIEW,
+      });
+    }
+    return updateCenter;
+  }
+
+  function isTrustedUpdateCenterSender(event) {
+    const mainWindow = getMainWindow();
+    if (IS_PREVIEW || !mainWindow || event?.sender !== mainWindow.webContents) return false;
+    return !event?.senderFrame || event.senderFrame === mainWindow.webContents.mainFrame;
   }
 
   function getAppUpdateInstaller() {
@@ -256,6 +300,61 @@ function registerAppUpdateIpc({
     try { await shell.openExternal(DOWNLOAD_PAGE_URL); return { success: true }; }
     catch { return { success: false, error: '无法打开浏览器，请稍后重试' }; }
   });
+
+  ipcMain.handle('update-center-state', async (event, options = {}) => {
+    if (!isTrustedUpdateCenterSender(event)) return { success: false, error: 'Window unavailable' };
+    try {
+      return await getUpdateCenter().getState({ useProxy: options?.useProxy !== false });
+    } catch (error) {
+      return { success: false, error: String(error?.message || error || '读取更新中心失败') };
+    }
+  });
+  ipcMain.handle('update-center-speedtest', async (event, options = {}) => {
+    if (!isTrustedUpdateCenterSender(event)) return { success: false, error: 'Window unavailable' };
+    try {
+      return await getUpdateCenter().speedTest({ assetName: String(options?.assetName || ''), useProxy: options?.useProxy !== false });
+    } catch (error) {
+      return { success: false, error: String(error?.message || error || '镜像源测速失败'), results: [] };
+    }
+  });
+  ipcMain.handle('update-center-start-download', async (event, options = {}) => {
+    if (!isTrustedUpdateCenterSender(event)) return { success: false, error: 'Window unavailable' };
+    try {
+      return await getUpdateCenter().startDownload({
+        version: String(options?.version || ''),
+        assetName: String(options?.assetName || ''),
+        mirrorIds: Array.isArray(options?.mirrorIds) ? options.mirrorIds.map(String) : [],
+        useProxy: options?.useProxy !== false,
+      });
+    } catch (error) {
+      return { success: false, error: String(error?.message || error || '启动更新下载失败') };
+    }
+  });
+  ipcMain.handle('update-center-download-state', event => {
+    if (!isTrustedUpdateCenterSender(event)) return { success: false, error: 'Window unavailable' };
+    return { success: true, state: getUpdateCenter().getDownloadState() };
+  });
+  ipcMain.handle('update-center-cancel-download', event => {
+    if (!isTrustedUpdateCenterSender(event)) return { success: false, error: 'Window unavailable' };
+    return getUpdateCenter().cancelDownload();
+  });
+  ipcMain.handle('update-center-choose-dir', async event => {
+    if (!isTrustedUpdateCenterSender(event)) return { success: false, error: 'Window unavailable' };
+    return getUpdateCenter().chooseDirectory();
+  });
+  ipcMain.handle('update-center-reset-dir', event => {
+    if (!isTrustedUpdateCenterSender(event)) return { success: false, error: 'Window unavailable' };
+    return getUpdateCenter().resetDirectory();
+  });
+  ipcMain.handle('update-center-open-location', async event => {
+    if (!isTrustedUpdateCenterSender(event)) return { success: false, error: 'Window unavailable' };
+    return getUpdateCenter().openLocation();
+  });
+  ipcMain.handle('update-center-open-file', async event => {
+    if (!isTrustedUpdateCenterSender(event)) return { success: false, error: 'Window unavailable' };
+    return getUpdateCenter().openFile();
+  });
+
   return { appUpdateSupport, appUpdateState };
 }
 

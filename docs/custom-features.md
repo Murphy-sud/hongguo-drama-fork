@@ -117,17 +117,15 @@ git status --short
 - 启用背景后，界面通过 CSS 变量变为半透明表面。
 - 修复自定义背景层遮挡侧边栏的问题：提升 `.app-layout` 与 `.sidebar` 的层叠层级。
 
-### 3.4 应用更新卡片显示时机
+### 3.4 应用更新卡片显示时机（已由 3.8 检查更新页面取代）
 
-- 启动/后台检查更新仍会更新侧边栏状态（红点、下载更新文字）。
-- 更新卡片不再自动弹出，仅在用户主动点击更新入口时显示：
-  - 侧边栏「下载更新」
-  - 设置页「检查更新」
+- 启动/后台检查更新只更新侧边栏状态（红点、状态文字），不弹出更新卡片。
+- 已移除全局浮动更新卡片；侧边栏「检查更新」与设置页「检查更新」统一进入独立「检查更新」页面，详见 3.8。
 
 ### 3.5 侧边栏底部作者信息
 
 - 侧边栏底部左侧从原项目名称改为：`关于作者Murphy`
-- 右侧保留版本号显示，例如 `v0.0.9`
+- 右侧保留版本号显示，例如 `v0.0.10`
 - 主导航菜单顺序调整为：红果账号 → 抖音网页 → 播放诊断 → 发现短剧 → 搜索短剧 → 热播推荐 → 沉浸刷剧 → 我的剧库 → 观看记录 → 下载管理 → 收起菜单；默认启动页仍保持「发现短剧」。
 
 ### 3.6 抖音内嵌全屏/清屏与脚本设置面板美化
@@ -159,6 +157,22 @@ git status --short
   - AI 多轮自检新增 `douyin_cookielogin` 动作，可重新应用本机加密保存的抖音 Cookie 登录态；本机 Agent 桥接新增 `POST /v1/douyin/cookielogin` 接口（可选用 `{ "cookie": "..." }` 导入并加密保存后登录，返回脱敏状态，不回显 Cookie 值）。
   - 新增模块 `src/native/douyin-login.js` 与离线回归 `src/native/douyin-login.test.cjs`。
 
+### 3.8 检查更新页面与镜像源测速下载
+
+- 移除其他页面上的全局更新卡片：后台检查只更新侧边栏状态；点击侧边栏「检查更新」或设置页「检查更新」统一进入独立「检查更新」页面。
+- 进入“检查更新”页面后自动检查 GitHub 最新发行版，并依次执行镜像源测速。
+- 镜像源与下载：
+  - 内置 GitHub 直连、ghproxy.net、gh-proxy.com、ghfast.top、github.moeyy.xyz、ghproxy.cn 等镜像源，展示测速耗时与速度，默认勾选最快可用镜像，用户可自行勾选多个镜像源。
+  - 下载时按勾选镜像的测速结果从快到慢依次尝试，失败自动切换下一个镜像。
+  - 支持 Windows x64 安装版、便携版及目录便携版 ZIP 资源选择（默认按当前运行形态选择）；下载前获取 GitHub 发行版资源，下载后校验 SHA-256 校验清单。
+  - 可选「使用本地代理」跟随应用当前代理配置，或关闭直连；切换代理后自动重新测速。
+- 下载体验：
+  - 实时显示下载进度条、百分比、已下载/总大小、速度、剩余时间与当前镜像。
+  - 支持取消下载。
+  - 支持自定义更新文件下载位置并持久化到 `update_download_dir`，可恢复默认目录。
+  - 支持下载完成后直接打开文件所在位置（`shell.showItemInFolder`）及打开下载的安装包。
+- 新增模块 `src/native/update-center.js`、离线回归 `src/native/update-center.test.cjs` 与页面组件 `src/components/UpdateCenter.jsx`、`src/components/UpdateCenter.css`。
+
 ## 4. 文件清单
 
 ### 4.1 新增文件
@@ -169,10 +183,14 @@ git status --short
 - `src/native/douyin-preload.test.cjs`
 - `src/native/douyin-login.js`
 - `src/native/douyin-login.test.cjs`
+- `src/native/update-center.js`
+- `src/native/update-center.test.cjs`
 - `src/native/userscripts/douyin-optimize/`（脚本、依赖库、README）
 - `src/components/DouyinWeb.jsx`
 - `src/components/DouyinWeb.css`
 - `src/components/DouyinLoginPanel.jsx`
+- `src/components/UpdateCenter.jsx`
+- `src/components/UpdateCenter.css`
 - `src/themeBackground.js`
 - `src/visualStyleModel.mjs`
 - `src/components/VisualStyle.jsx`
@@ -202,8 +220,7 @@ git status --short
   - 渲染自定义背景层
   - 侧边栏「视觉风格」改为页面跳转
   - 侧边栏底部作者信息改为「关于作者Murphy」
-- `src/components/AppUpdateNotice.jsx`
-  - 后台检查不自动弹出更新卡片
+- 已移除 `src/components/AppUpdateNotice.jsx` 全局更新卡片（改为 `UpdateCenter.jsx` 检查更新页面）
 - `src/index.css`
   - 自定义背景层、半透明界面变量、层叠上下文修复
 - `src/sidebarModules.mjs`
@@ -211,7 +228,7 @@ git status --short
 - `src/i18n/en.json`、`src/i18n/vi.json`、`src/i18n/zh-TW.json`
   - 抖音网页、下载目录、视觉风格、作者信息相关文案
 - `scripts/check-app-update-ui.cjs`
-  - 更新卡片显示时机测试
+  - 检查更新页面与镜像源下载 UI 测试
 - `src/components/__tests__/stealth-wake-region.test.mjs`
   - 补充 `themeBackground` 测试桩
 - `THIRD-PARTY-NOTICES.md`
@@ -240,7 +257,7 @@ git status --short
    - `preload.js`：抖音桥接 API
    - `src/App.jsx`：背景层、`theme` 页面路由、侧边栏作者信息、抖音入口
    - `src/index.css`：自定义背景变量与层叠上下文
-   - `src/components/AppUpdateNotice.jsx`：仅手动入口显示更新卡片
+   - `src/components/UpdateCenter.jsx`、`src/native/update-center.js`：检查更新页面与镜像下载
    - `src/i18n/*.json`：保留新增翻译 key
    - `src/sidebarModules.mjs`：保留 `douyin` 模块
 3. 如果上游重命名或调整下载根目录读取逻辑，需要同步更新 `main.js` 中传给 `createDouyinController` 的 `getDownloadRoot`。

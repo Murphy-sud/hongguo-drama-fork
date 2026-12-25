@@ -140,6 +140,20 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on('app-update-preference', listener);
     return () => ipcRenderer.removeListener('app-update-preference', listener);
   },
+  updateCenterState: options => ipcRenderer.invoke('update-center-state', options),
+  updateCenterSpeedTest: options => ipcRenderer.invoke('update-center-speedtest', options),
+  updateCenterStartDownload: options => ipcRenderer.invoke('update-center-start-download', options),
+  getUpdateDownloadState: () => ipcRenderer.invoke('update-center-download-state'),
+  cancelUpdateDownload: () => ipcRenderer.invoke('update-center-cancel-download'),
+  chooseUpdateDownloadDir: () => ipcRenderer.invoke('update-center-choose-dir'),
+  resetUpdateDownloadDir: () => ipcRenderer.invoke('update-center-reset-dir'),
+  openUpdateDownloadLocation: () => ipcRenderer.invoke('update-center-open-location'),
+  openUpdateDownloadFile: () => ipcRenderer.invoke('update-center-open-file'),
+  onUpdateDownloadProgress: cb => {
+    const listener = (_event, state) => cb(state);
+    ipcRenderer.on('update-download-progress', listener);
+    return () => ipcRenderer.removeListener('update-download-progress', listener);
+  },
   getAppInfo: () => ipcRenderer.invoke('get-app-info'),
   getPlaybackGpuState: () => ipcRenderer.invoke('get-playback-gpu-state'),
   onPlaybackGpuState: cb => {

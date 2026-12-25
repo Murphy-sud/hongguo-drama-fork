@@ -391,6 +391,8 @@ function getDefaultSettings() {
     // ===== 登录信息保存 =====
     // 加密备份抖音内嵌网页登录 Cookie，启动或会话丢失时自动恢复。
     save_douyin_login: true,
+    // 更新中心自定义下载位置；留空时使用系统下载目录。
+    update_download_dir: '',
   };
 }
 
@@ -6449,7 +6451,7 @@ ipcMain.handle('select-folder', async () => {
   return result.filePaths[0];
 });
 
-const SETTINGS_KEYS = ['root', 'name_format', 'max_concurrent', 'max_concurrent_transcode', 'download_quality', 'download_codec', 'download_encoder', 'download_allow_lower_quality', 'download_metadata', 'export_text', 'auto_delete_watched', 'compat_mode', 'background_compat_transcode', 'lights_off_mode', 'pure_watch_mode', 'tray_enabled', 'mouse_passthrough_key', 'auto_next_season', 'taste_prefer_tags', 'taste_block_tags', 'disliked_series_ids', 'fast_conversion', 'cache_next_episode', 'playback_source_order', 'playback_disabled_sources', 'picture_in_picture_mode', 'stealth_wake_region', 'show_danmaku_controls', 'app_updates_enabled', 'watch_updates_enabled', 'watch_sequels_enabled', 'watch_notifications_enabled', 'search_app_enabled', 'proxy_enabled', 'proxy_mode', 'proxy_host', 'proxy_port', 'proxy_username', 'proxy_password', 'save_douyin_login'];
+const SETTINGS_KEYS = ['root', 'name_format', 'max_concurrent', 'max_concurrent_transcode', 'download_quality', 'download_codec', 'download_encoder', 'download_allow_lower_quality', 'download_metadata', 'export_text', 'auto_delete_watched', 'compat_mode', 'background_compat_transcode', 'lights_off_mode', 'pure_watch_mode', 'tray_enabled', 'mouse_passthrough_key', 'auto_next_season', 'taste_prefer_tags', 'taste_block_tags', 'disliked_series_ids', 'fast_conversion', 'cache_next_episode', 'playback_source_order', 'playback_disabled_sources', 'picture_in_picture_mode', 'stealth_wake_region', 'show_danmaku_controls', 'app_updates_enabled', 'watch_updates_enabled', 'watch_sequels_enabled', 'watch_notifications_enabled', 'search_app_enabled', 'proxy_enabled', 'proxy_mode', 'proxy_host', 'proxy_port', 'proxy_username', 'proxy_password', 'save_douyin_login', 'update_download_dir'];
 
 function normalizeTextExportKinds(value) {
   return { danmaku: value?.danmaku === true, comments: value?.comments === true, reviews: value?.reviews === true };
@@ -6468,6 +6470,12 @@ function applyEditableSettings(current, incoming) {
   if (Object.prototype.hasOwnProperty.call(source, 'lights_off_mode') && typeof source.lights_off_mode !== 'boolean') throw new Error('关灯模式设置必须为开关值');
   if (Object.prototype.hasOwnProperty.call(source, 'pure_watch_mode') && typeof source.pure_watch_mode !== 'boolean') throw new Error('纯刷剧模式设置必须为开关值');
   if (Object.prototype.hasOwnProperty.call(source, 'save_douyin_login') && typeof source.save_douyin_login !== 'boolean') throw new Error('抖音登录信息保存设置必须为开关值');
+  if (Object.prototype.hasOwnProperty.call(source, 'update_download_dir')) {
+    if (typeof source.update_download_dir !== 'string' || source.update_download_dir.length > 1024 || /[\r\n\0]/.test(source.update_download_dir)) {
+      throw new Error('更新下载位置无效');
+    }
+    merged.update_download_dir = source.update_download_dir.trim();
+  }
   if (Object.prototype.hasOwnProperty.call(source, 'download_allow_lower_quality') && typeof source.download_allow_lower_quality !== 'boolean') throw new Error('下载画质自动降级设置必须为开关值');
   if (Object.prototype.hasOwnProperty.call(source, 'background_compat_transcode') && typeof source.background_compat_transcode !== 'boolean') throw new Error('后台预转码设置必须为开关值');
   if (Object.prototype.hasOwnProperty.call(source, 'tray_enabled') && typeof source.tray_enabled !== 'boolean') throw new Error('托盘常驻设置必须为开关值');
@@ -7428,6 +7436,11 @@ ipcMain.handle('rollback-source-pack', async () => {
 let latestAppRelease = null;
 const appUpdateIpc = registerAppUpdateIpc({
   ipcMain, app, shell, axios, availableRelease, APP_VERSION, IS_PREVIEW,
+  dialog,
+  saveUpdateDownloadDir: dir => {
+    const current = getCurrentSettings();
+    store.saveSettings({ ...current, update_download_dir: String(dir || '') });
+  },
   getPortableConfig: () => portableConfig,
   proc: process,
   getMainWindow: () => mainWindow,

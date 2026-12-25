@@ -16,7 +16,7 @@ import { getAppearanceBackground, initializeAppearanceBackground, APPEARANCE_BAC
 import VisualStyle from './components/VisualStyle';
 import useStealthWindow from './components/useStealthWindow';
 import './components/StealthWindow.css';
-import AppUpdateNotice from './components/AppUpdateNotice';
+import UpdateCenter from './components/UpdateCenter';
 import AnnouncementNotice from './components/AnnouncementNotice';
 import DramaFeed from './components/DramaFeed';
 import ImmersiveFeed from './components/ImmersiveFeed';
@@ -188,6 +188,46 @@ export default function App({ platformPages = {} }) {
   }, [mobile, page]);
 
   useEffect(() => {
+    if (mobile || appInfo?.preview || !window.electronAPI) return undefined;
+    let active = true;
+    let release = null;
+    const applyState = next => {
+      if (!active || !next || typeof next !== 'object') return;
+      setUpdateSummary(prev => ({
+        hasUpdate: Boolean(release?.version || next.version || prev.hasUpdate),
+        version: next.version || release?.version || prev.version,
+        checking: next.status === 'checking',
+        downloading: next.status === 'downloading',
+        downloaded: next.status === 'downloaded' || (next.status === 'error' && next.downloaded === true),
+        installing: next.status === 'installing',
+        percent: Math.max(0, Math.min(100, Math.round(Number(next.percent) || 0))),
+      }));
+    };
+    let offState = null;
+    try { offState = window.electronAPI.onAppUpdateState?.(applyState); } catch (_) {}
+    window.electronAPI.getAppUpdateState?.().then(next => { if (active) applyState(next); }).catch(() => {});
+    const check = async () => {
+      try {
+        const result = await window.electronAPI.checkAppUpdate?.();
+        if (!active || !result?.enabled || !result.release) return;
+        release = result.release;
+        setUpdateSummary(prev => ({
+          ...prev,
+          hasUpdate: true,
+          version: result.release.version || prev.version,
+        }));
+      } catch (_) {}
+    };
+    void check();
+    const timer = setInterval(check, 6 * 60 * 60 * 1000);
+    return () => {
+      active = false;
+      clearInterval(timer);
+      try { offState?.(); } catch (_) {}
+    };
+  }, [mobile, appInfo?.preview]);
+
+  useEffect(() => {
     if (typeof window.addEventListener !== 'function') return undefined;
     const sync = (event) => {
       const s = event?.detail;
@@ -245,6 +285,12 @@ export default function App({ platformPages = {} }) {
       navigate(data.page);
     });
   }, []);
+
+  useEffect(() => {
+    const openUpdateCenter = () => navigate('update');
+    window.addEventListener?.('hongguo-open-update-center', openUpdateCenter);
+    return () => window.removeEventListener?.('hongguo-open-update-center', openUpdateCenter);
+  }, [pureWatchMode, hiddenSidebarItems]);
 
   const navigate = (nextPage) => {
     if (pureWatchMode && isPureWatchHiddenPage(nextPage)) {
@@ -332,6 +378,8 @@ export default function App({ platformPages = {} }) {
         return <DouyinWeb active={page === id} />;
       case 'theme':
         return <VisualStyle active={page === id} />;
+      case 'update':
+        return <UpdateCenter active={page === id} currentVersion={appInfo?.version} onStatusChange={setUpdateSummary} />;
       case 'settings':
         if (platformPages.settings) return React.createElement(platformPages.settings, { active: page === id, appInfo });
         return <SettingsPage active={page === id} preview={appInfo?.preview} appInfo={appInfo} wakeRegionFocus={wakeRegionFocus} playbackSettingsFocus={playbackSettingsFocus} />;
@@ -367,7 +415,9 @@ export default function App({ platformPages = {} }) {
       if (page === 'immersive' && immersiveStage) window.electronAPI.setWindowButtonsVisible(true).catch(() => {});
     };
   }, [immersiveStage, isMac, page]);
-  const currentPage = MENU.find((item) => item.id === page) || (page === 'theme' ? { id: 'theme', label: '视觉风格' } : null);
+  const currentPage = MENU.find((item) => item.id === page)
+    || (page === 'theme' ? { id: 'theme', label: '视觉风格' } : null)
+    || (page === 'update' ? { id: 'update', label: '检查更新' } : null);
   const customBackgroundImage = appearanceBackground?.image || '';
   const customBackgroundOverlayOpacity = Math.max(0, Math.min(1, 1 - (Number(appearanceBackground?.overlayTransparency) || 0) / 100));
 
@@ -453,7 +503,8 @@ export default function App({ platformPages = {} }) {
           {!mobile && !appInfo?.preview && !hiddenSidebarItems.has('update') && (
             <button
               type="button"
-              className={`sidebar-item sidebar-item-update ${updateSummary.hasUpdate ? 'sidebar-item-update-ready' : ''}`}
+              className={`sidebar-item sidebar-item-update ${page === 'update' ? 'active' : ''} ${updateSummary.hasUpdate ? 'sidebar-item-update-ready' : ''}`}
+              aria-current={page === 'update' ? 'page' : undefined}
               title={updateSummary.downloaded
                 ? t('新版 v{0} 已下载，点击重启并安装', [updateSummary.version])
                 : updateSummary.downloading
@@ -466,7 +517,7 @@ export default function App({ platformPages = {} }) {
                 : updateSummary.hasUpdate
                   ? t('下载更新')
                   : t('检查更新')}
-              onClick={() => window.dispatchEvent(new Event('hongguo-check-app-update'))}
+              onClick={() => navigate('update')}
             >
               <span className="sidebar-update-icon">
                 <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -545,7 +596,6 @@ export default function App({ platformPages = {} }) {
               onClick={() => navigate(item.id)} title={t(item.label)}><Icon size={18} /><span>{t(item.label)}</span></button>;
           })}
         </nav>
-        {!mobile && !appInfo?.preview && <AppUpdateNotice currentVersion={appInfo?.version} onStatusChange={setUpdateSummary} />}
         {!mobile && !appInfo?.preview && <AnnouncementNotice />}
         {stealthMode && <div className="stealth-toolbar"><span>{t("移开暂停隐藏 · 移回继续")}</span><div className="stealth-toolbar-actions">
           <button className="btn btn-outline btn-sm" disabled={wakeSettingsOpening} onClick={async () => {
