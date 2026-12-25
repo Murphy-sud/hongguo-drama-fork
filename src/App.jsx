@@ -36,16 +36,16 @@ const getEffectiveHiddenSidebarItems = (hiddenIds, pure) => (
 const resolveInitialPage = (...args) => (typeof sidebarModules.resolveInitialPage === 'function' ? sidebarModules.resolveInitialPage(...args) : 'browse');
 
 const MENU = [
+  { id: 'account', label: '红果账号', icon: User },
+  { id: 'douyin', label: '抖音网页', icon: Globe },
+  { id: 'diagnostics', label: '播放诊断', icon: Activity },
   { id: 'browse', label: '发现短剧', icon: Home },
+  { id: 'download', label: '搜索短剧', icon: Search },
   { id: 'feed', label: '热播推荐', icon: Film },
   { id: 'immersive', label: '沉浸刷剧', icon: Sparkles },
-  { id: 'download', label: '搜索短剧', icon: Search },
   { id: 'player', label: '我的剧库', icon: Play },
   { id: 'history', label: '观看记录', icon: Clock },
   { id: 'manager', label: '下载管理', icon: Download },
-  { id: 'account', label: '红果账号', icon: User },
-  { id: 'diagnostics', label: '播放诊断', icon: Activity },
-  { id: 'douyin', label: '抖音网页', icon: Globe },
   { id: 'settings', label: '设置', icon: Settings },
 ];
 

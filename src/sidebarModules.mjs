@@ -5,16 +5,16 @@ export const PURE_WATCH_HIDDEN_IDS = Object.freeze(['feed', 'immersive', 'accoun
 const PURE_WATCH_HIDDEN_SET = new Set(PURE_WATCH_HIDDEN_IDS);
 
 export const SIDEBAR_MODULE_ITEMS = [
+  { id: 'account', label: '红果账号', group: 'main' },
+  { id: 'douyin', label: '抖音网页', group: 'main' },
+  { id: 'diagnostics', label: '播放诊断', group: 'main' },
   { id: 'browse', label: '发现短剧', group: 'main' },
+  { id: 'download', label: '搜索短剧', group: 'main' },
   { id: 'feed', label: '热播推荐', group: 'main' },
   { id: 'immersive', label: '沉浸刷剧', group: 'main' },
-  { id: 'download', label: '搜索短剧', group: 'main' },
   { id: 'player', label: '我的剧库', group: 'main' },
   { id: 'history', label: '观看记录', group: 'main' },
   { id: 'manager', label: '下载管理', group: 'main' },
-  { id: 'account', label: '红果账号', group: 'main' },
-  { id: 'diagnostics', label: '播放诊断', group: 'main' },
-  { id: 'douyin', label: '抖音网页', group: 'main' },
   { id: 'collapse', label: '收起菜单', group: 'tools' },
   { id: 'playback-settings', label: '播放设置', group: 'tools' },
   { id: 'theme', label: '视觉风格', group: 'tools' },
@@ -120,6 +120,7 @@ export function getEffectiveHiddenSidebarItems(hiddenIds, pureWatchMode = false)
 
 export function resolveInitialPage(hiddenIds) {
   const hidden = sanitizeHiddenSidebarItems(hiddenIds);
+  if (!hidden.has('browse')) return 'browse';
   for (const id of MAIN_PAGE_IDS) {
     if (!hidden.has(id)) return id;
   }

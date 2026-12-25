@@ -45,10 +45,14 @@ test('sidebar module visibility persists toggled items and ignores invalid or se
   assert.equal(storage.getItem(SIDEBAR_VISIBILITY_STORAGE_KEY), null);
 });
 
-test('resolveInitialPage falls back to the first visible main page or settings', () => {
+test('resolveInitialPage keeps discovery as default and falls back in the visible sidebar order', () => {
   assert.equal(resolveInitialPage([]), 'browse');
-  assert.equal(resolveInitialPage(['browse']), 'feed');
+  assert.equal(resolveInitialPage(['browse']), 'account');
   const allMain = SIDEBAR_MODULE_ITEMS.filter((item) => item.group === 'main').map((item) => item.id);
+  assert.deepEqual(allMain, [
+    'account', 'douyin', 'diagnostics', 'browse', 'download',
+    'feed', 'immersive', 'player', 'history', 'manager',
+  ]);
   assert.equal(resolveInitialPage(allMain), 'settings');
   assert.equal(writeHiddenSidebarItems(['browse', 'theme'], memoryStorage()).size, 2);
 });
