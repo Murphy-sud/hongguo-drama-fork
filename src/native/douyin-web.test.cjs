@@ -806,6 +806,182 @@ test('check-script falls back across mirror sources when a source fails', async 
   }
 });
 
+test('GM_download task center tracks progress, pause/resume, cancel, failure retry and notifications', async () => {
+  const harness = createHarness();
+  const notifications = [];
+  class FakeNotification extends EventEmitter {
+    static isSupported() { return true; }
+    constructor(options) {
+      super();
+      this.options = options;
+      this.shown = false;
+      notifications.push(this);
+    }
+    show() { this.shown = true; }
+  }
+  let controller = harness.create({ Notification: FakeNotification });
+  try {
+    controller.setVisible(true);
+    const wc = harness.createdViews[0].webContents;
+    harness.rawIpcMain.emit('douyin-gm-download', senderEvent(wc), {
+      id: 'task-1', options: { url: 'https://www.douyin.com/media/task.mp4', name: 'task.mp4' },
+    });
+    const request = harness.requests.at(-1);
+    assert.equal(controller.getState().downloadTasks.length, 1);
+    assert.equal(controller.getState().downloadTasks[0].status, 'waiting');
+    const response = fakeResponse(200, { 'Content-Length': '10' });
+    request.emit('response', response);
+    response.emit('data', Buffer.from('1234'));
+    let task = controller.getState().downloadTasks[0];
+    assert.equal(task.status, 'downloading');
+    assert.equal(task.loaded, 4);
+    assert.equal(task.total, 10);
+    assert.equal(task.percent, 40);
+
+    const paused = await controller.command('pause-download', { id: 'task-1' });
+    assert.equal(paused.success, true);
+    assert.equal(controller.getState().downloadTasks[0].status, 'paused');
+    response.emit('data', Buffer.from('56'));
+    assert.equal(controller.getState().downloadTasks[0].loaded, 4);
+    const resumed = await controller.command('resume-download', { id: 'task-1' });
+    assert.equal(resumed.success, true);
+    assert.equal(controller.getState().downloadTasks[0].status, 'downloading');
+    assert.equal(controller.getState().downloadTasks[0].loaded, 6);
+    response.emit('data', Buffer.from('7890'));
+    response.emit('end');
+    await waitFor(() => wc.sent.some(item => item.payload?.kind === 'download' && item.payload.id === 'task-1' && item.payload.event === 'load'));
+    assert.equal(controller.getState().downloadTasks.length, 0);
+    assert.equal(controller.getState().downloads[0].name, 'task.mp4');
+    assert.equal(fs.readFileSync(path.join(harness.douyinDownloads, 'task.mp4'), 'utf8'), '1234567890');
+    await waitFor(() => notifications.some(item => item.shown));
+    assert.equal(notifications.at(-1).options.body, 'task.mp4');
+
+    harness.rawIpcMain.emit('douyin-gm-download', senderEvent(wc), {
+      id: 'task-2', options: { url: 'https://www.douyin.com/media/cancel.mp4', name: 'cancel.mp4' },
+    });
+    const cancelRequest = harness.requests.at(-1);
+    const cancelResponse = fakeResponse(200, { 'Content-Length': '5' });
+    cancelRequest.emit('response', cancelResponse);
+    cancelResponse.emit('data', Buffer.from('12'));
+    const cancelled = await controller.command('cancel-download', { id: 'task-2' });
+    assert.equal(cancelled.success, true);
+    assert.equal(cancelRequest.aborted, true);
+    assert.equal(controller.getState().downloadTasks.length, 0);
+    assert.equal(fs.existsSync(path.join(harness.douyinDownloads, 'cancel.mp4')), false);
+
+    harness.rawIpcMain.emit('douyin-gm-download', senderEvent(wc), {
+      id: 'task-3', options: { url: 'https://www.douyin.com/media/fail.mp4', name: 'fail.mp4' },
+    });
+    harness.requests.at(-1).emit('response', fakeResponse(500, { 'Content-Length': '0' }));
+    let failedTask = controller.getState().failedDownloads[0];
+    assert.equal(failedTask.name, 'fail.mp4');
+    assert.equal(failedTask.httpStatus, 500);
+    assert.equal(failedTask.error, 'HTTP 500');
+
+    controller.dispose();
+    controller = harness.create({ Notification: FakeNotification });
+    controller.setVisible(true);
+    assert.equal(controller.getState().failedDownloads.length, 1);
+    assert.equal(controller.getState().failedDownloads[0].id, failedTask.id);
+
+    const retry = await controller.command('retry-download', { id: failedTask.id });
+    assert.equal(retry.success, true);
+    assert.equal(controller.getState().failedDownloads.length, 0);
+    assert.equal(controller.getState().downloadTasks.length, 1);
+    const retryRequest = harness.requests.at(-1);
+    const retryResponse = fakeResponse(200, { 'Content-Length': '2' });
+    retryRequest.emit('response', retryResponse);
+    retryResponse.emit('data', Buffer.from('ok'));
+    retryResponse.emit('end');
+    const secondWc = harness.createdViews.at(-1).webContents;
+    await waitFor(() => secondWc.sent.some(item => item.payload?.kind === 'download' && item.payload.id === retry.id && item.payload.event === 'load'));
+    assert.equal(fs.readFileSync(path.join(harness.douyinDownloads, 'fail.mp4'), 'utf8'), 'ok');
+    assert.equal(controller.getState().downloads.some(item => item.name === 'fail.mp4'), true);
+    assert.equal((await controller.command('retry-download', { id: 'missing' })).success, false);
+    assert.equal((await controller.command('dismiss-failed-download', { id: 'missing' })).success, false);
+    assert.equal((await controller.command('pause-download', { id: 'missing' })).success, false);
+  } finally {
+    controller.dispose();
+    fs.rmSync(harness.root, { recursive: true, force: true });
+  }
+});
+
+test('download records support rename, directory rescan, invalid cleanup and redownload', async () => {
+  const harness = createHarness();
+  const controller = harness.create();
+  try {
+    controller.setVisible(true);
+    const wc = harness.createdViews[0].webContents;
+    harness.rawIpcMain.emit('douyin-gm-download', senderEvent(wc), {
+      id: 'record-1', options: { url: 'https://www.douyin.com/media/old.mp4', name: 'old.mp4' },
+    });
+    const request = harness.requests.at(-1);
+    const response = fakeResponse(200, { 'Content-Length': '3' });
+    request.emit('response', response);
+    response.emit('data', Buffer.from('abc'));
+    response.emit('end');
+    await waitFor(() => wc.sent.some(item => item.payload?.kind === 'download' && item.payload.id === 'record-1' && item.payload.event === 'load'));
+    const record = controller.getState().downloads[0];
+    const oldPath = path.join(harness.douyinDownloads, 'old.mp4');
+    const newPath = path.join(harness.douyinDownloads, 'new.mp4');
+
+    const renamed = await controller.command('rename-download', { id: record.id, name: 'new.mp4' });
+    assert.equal(renamed.success, true);
+    assert.equal(renamed.name, 'new.mp4');
+    assert.equal(fs.existsSync(oldPath), false);
+    assert.equal(fs.readFileSync(newPath, 'utf8'), 'abc');
+    assert.equal(controller.getState().downloads[0].name, 'new.mp4');
+    assert.equal(controller.getState().downloads[0].path, newPath);
+    assert.equal(fs.existsSync(path.join(harness.douyinDownloads, 'new.mp4')), true);
+    const storedAfterRename = JSON.parse(fs.readFileSync(path.join(harness.userData, 'douyin-web.json'), 'utf8'));
+    assert.equal(storedAfterRename.douyinDownloads[0].path, newPath);
+    assert.equal((await controller.command('rename-download', { id: record.id, name: 'new.mp4' })).success, true);
+    assert.equal((await controller.command('rename-download', { id: record.id, name: '  ' })).success, false);
+    assert.equal((await controller.command('rename-download', { id: 'missing', name: 'x.mp4' })).success, false);
+    fs.writeFileSync(path.join(harness.douyinDownloads, 'duplicate.mp4'), 'dup');
+    assert.equal((await controller.command('rename-download', { id: record.id, name: 'duplicate.mp4' })).success, false);
+    fs.unlinkSync(path.join(harness.douyinDownloads, 'duplicate.mp4'));
+
+    fs.writeFileSync(path.join(harness.douyinDownloads, 'external.mp4'), 'extra');
+    const scanned = await controller.command('scan-download-dir');
+    assert.equal(scanned.success, true);
+    assert.equal(scanned.added, 1);
+    assert.equal(scanned.total, 2);
+    assert.equal(controller.getState().downloads.some(item => item.name === 'external.mp4' && item.url === ''), true);
+    const scannedAgain = await controller.command('scan-download-dir');
+    assert.equal(scannedAgain.added, 0);
+    assert.equal(controller.getState().downloads.length, 2);
+
+    const external = controller.getState().downloads.find(item => item.name === 'external.mp4');
+    assert.equal((await controller.command('redownload-download', { id: external.id })).success, false);
+    const externalPath = path.join(harness.douyinDownloads, 'external.mp4');
+    fs.unlinkSync(externalPath);
+    const cleaned = await controller.command('clean-invalid-downloads');
+    assert.equal(cleaned.success, true);
+    assert.equal(cleaned.removed, 1);
+    assert.equal(controller.getState().downloads.length, 1);
+
+    const again = await controller.command('redownload-download', { id: record.id });
+    assert.equal(again.success, true);
+    const againRequest = harness.requests.at(-1);
+    assert.equal(againRequest.options.url, 'https://www.douyin.com/media/old.mp4');
+    const againResponse = fakeResponse(200, { 'Content-Length': '3' });
+    againRequest.emit('response', againResponse);
+    againResponse.emit('data', Buffer.from('xyz'));
+    againResponse.emit('end');
+    await waitFor(() => wc.sent.some(item => item.payload?.kind === 'download' && item.payload.id === again.id && item.payload.event === 'load'));
+    assert.equal(fs.readFileSync(newPath, 'utf8'), 'abc');
+    const redownloadPath = path.join(harness.douyinDownloads, 'new (1).mp4');
+    assert.equal(fs.readFileSync(redownloadPath, 'utf8'), 'xyz');
+    assert.equal(controller.getState().downloads.some(item => item.name === 'new (1).mp4'), true);
+    assert.equal((await controller.command('redownload-download', { id: 'missing' })).success, false);
+    assert.equal((await controller.command('clean-invalid-downloads')).removed, 0);
+  } finally {
+    controller.dispose();
+    fs.rmSync(harness.root, { recursive: true, force: true });
+  }
+});
+
 test('clear data, window close cleanup and view visibility toggles', async () => {
   const harness = createHarness();
   const controller = harness.create();

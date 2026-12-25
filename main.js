@@ -8025,6 +8025,7 @@ function createWindow() {
       net,
       Menu,
       dialog,
+      Notification,
       getMainWindow: () => mainWindow,
       getDownloadRoot: () => {
         const settings = getCurrentSettings();

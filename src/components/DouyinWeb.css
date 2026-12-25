@@ -329,6 +329,144 @@
   flex-shrink: 0;
 }
 
+.douyin-download-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+  max-width: 52%;
+}
+
+.douyin-download-rename {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+}
+
+.douyin-download-rename .input-field {
+  height: 32px;
+  min-width: 120px;
+  flex: 1 1 auto;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.douyin-downloads-filter {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.douyin-downloads-filter .douyin-download-search {
+  flex: 1 1 200px;
+  height: 34px;
+  min-width: 150px;
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.douyin-downloads-filter .douyin-download-select {
+  flex: 0 1 128px;
+  width: auto;
+  height: 34px;
+  min-width: 108px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.douyin-task-center {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--bg-inset);
+}
+
+.douyin-task-center-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--text-primary);
+  font-size: 12px;
+}
+
+.douyin-task-center-head span {
+  color: var(--text-tertiary);
+}
+
+.douyin-task-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card);
+}
+
+.douyin-task-item.is-paused {
+  border-color: color-mix(in srgb, var(--warning) 40%, var(--border));
+}
+
+.douyin-task-item.is-failed {
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
+}
+
+.douyin-task-info {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.douyin-task-info strong {
+  overflow: hidden;
+  color: var(--text-primary);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.douyin-task-info span {
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.douyin-task-progress {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.douyin-task-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  transition: width .2s ease;
+}
+
+.douyin-task-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
 .layout-portrait .douyin-web-page {
   height: calc(100vh - 150px);
 }
@@ -342,5 +480,8 @@
   }
   .douyin-download-item .btn span {
     display: none;
+  }
+  .douyin-download-actions {
+    max-width: 100%;
   }
 }

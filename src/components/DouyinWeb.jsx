@@ -1,6 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { t, useLanguage } from '../i18n';
-import { RefreshCw, Trash2, Home, Globe, Play, Settings, Shield, Download, Folder } from './icons';
+import { RefreshCw, Trash2, Home, Globe, Play, Settings, Shield, Download, Folder, Copy, Edit3 } from './icons';
 import './DouyinWeb.css';
 
 const DEFAULT_STATE = {
@@ -19,7 +19,32 @@ const DEFAULT_STATE = {
   canGoForward: false,
   downloadDirectory: '',
   downloads: [],
+  downloadTasks: [],
+  failedDownloads: [],
+  downloadStats: { count: 0, bytes: 0 },
 };
+
+const VIDEO_EXTENSIONS = new Set(['mp4', 'webm', 'mov', 'mkv', 'flv', 'ts', 'm4v', 'avi', '3gp']);
+const AUDIO_EXTENSIONS = new Set(['mp3', 'm4a', 'aac', 'wav', 'flac', 'ogg', 'opus']);
+const IMAGE_EXTENSIONS = new Set(['jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'svg', 'avif']);
+
+function downloadFileKind(name) {
+  const value = String(name || '');
+  const index = value.lastIndexOf('.');
+  const extension = index >= 0 ? value.slice(index + 1).toLowerCase() : '';
+  if (VIDEO_EXTENSIONS.has(extension)) return 'video';
+  if (AUDIO_EXTENSIONS.has(extension)) return 'audio';
+  if (IMAGE_EXTENSIONS.has(extension)) return 'image';
+  return 'other';
+}
+
+function formatTaskEta(seconds) {
+  const value = Math.max(0, Math.ceil(Number(seconds) || 0));
+  if (value < 60) return `${value}s`;
+  const minutes = Math.floor(value / 60);
+  const remaining = value % 60;
+  return `${minutes}:${String(remaining).padStart(2, '0')}`;
+}
 
 function formatDownloadSize(bytes) {
   const value = Number(bytes);
@@ -62,10 +87,34 @@ export default function DouyinWeb({ active = false }) {
   const [state, setState] = useState(DEFAULT_STATE);
   const [tab, setTab] = useState('web');
   const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [query, setQuery] = useState('');
+  const [sortBy, setSortBy] = useState('newest');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [renamingId, setRenamingId] = useState('');
+  const [renameValue, setRenameValue] = useState('');
   const [actionError, setActionError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
   const downloads = Array.isArray(state.downloads) ? state.downloads : [];
+  const activeTasks = Array.isArray(state.downloadTasks) ? state.downloadTasks : [];
+  const failedTasks = Array.isArray(state.failedDownloads) ? state.failedDownloads : [];
+  const totalBytes = Number(state.downloadStats?.bytes) || downloads.reduce((sum, item) => sum + (Number(item.size) || 0), 0);
+  const visibleDownloads = useMemo(() => {
+    const keyword = query.trim().toLowerCase();
+    const list = downloads.filter(item => {
+      if (typeFilter !== 'all' && downloadFileKind(item.name) !== typeFilter) return false;
+      if (!keyword) return true;
+      return String(item.name || '').toLowerCase().includes(keyword)
+        || String(item.path || '').toLowerCase().includes(keyword);
+    });
+    return [...list].sort((left, right) => {
+      if (sortBy === 'name') return String(left.name || '').localeCompare(String(right.name || ''), 'zh-CN');
+      if (sortBy === 'size') return (Number(right.size) || 0) - (Number(left.size) || 0);
+      const leftTime = Date.parse(left.completedAt || '') || 0;
+      const rightTime = Date.parse(right.completedAt || '') || 0;
+      return sortBy === 'oldest' ? leftTime - rightTime : rightTime - leftTime;
+    });
+  }, [downloads, query, sortBy, typeFilter]);
 
   useEffect(() => {
     const valid = new Set(downloads.map(item => String(item.id)));
@@ -222,8 +271,8 @@ export default function DouyinWeb({ active = false }) {
     });
   };
   const toggleSelectAll = () => {
-    const ids = downloads.map(item => String(item.id));
-    setSelectedIds(prev => (ids.length > 0 && prev.size === ids.length ? new Set() : new Set(ids)));
+    const ids = visibleDownloads.map(item => String(item.id));
+    setSelectedIds(prev => (ids.length > 0 && ids.every(id => prev.has(id)) && prev.size === ids.length ? new Set() : new Set(ids)));
   };
   const removeSelected = async () => {
     const ids = [...selectedIds];
@@ -247,8 +296,57 @@ export default function DouyinWeb({ active = false }) {
     setActionError('');
     void run('reset-download-dir');
   };
+  const copyDownloadPath = async filePath => {
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(filePath);
+        setActionError('');
+        setNotice(t('已复制路径'));
+        return;
+      }
+      throw new Error('clipboard unavailable');
+    } catch (_) {
+      setNotice('');
+      setActionError(t('复制失败，请手动选择复制路径：{0}', [filePath]));
+    }
+  };
+  const startRename = item => {
+    setActionError('');
+    setNotice('');
+    setRenamingId(String(item.id));
+    setRenameValue(String(item.name || ''));
+  };
+  const saveRename = async id => {
+    const result = await run('rename-download', { id, name: renameValue });
+    if (result?.success) {
+      setRenamingId('');
+      setRenameValue('');
+      setNotice(t('文件已重命名'));
+    }
+  };
+  const redownloadRecord = id => {
+    setActionError('');
+    setNotice('');
+    void run('redownload-download', { id });
+  };
+  const scanDownloadDirectory = async () => {
+    setNotice('');
+    const result = await run('scan-download-dir');
+    if (result?.success) setNotice(t('已扫描目录：新增 {0} 条，更新 {1} 条', [result.added || 0, result.updated || 0]));
+  };
+  const cleanInvalidRecords = async () => {
+    setNotice('');
+    const result = await run('clean-invalid-downloads');
+    if (result?.success) setNotice(t('已清理 {0} 条失效记录', [result.removed || 0]));
+  };
+  const controlTask = (action, id) => {
+    setNotice('');
+    void run(action, { id });
+  };
 
-  const allSelected = downloads.length > 0 && downloads.every(item => selectedIds.has(String(item.id)));
+  const allSelected = visibleDownloads.length > 0
+    && visibleDownloads.every(item => selectedIds.has(String(item.id)))
+    && selectedIds.size === visibleDownloads.length;
 
   return (
     <section className="douyin-web-page" aria-label={t('抖音网页')}>
@@ -324,6 +422,7 @@ export default function DouyinWeb({ active = false }) {
               <div>
                 <strong>{t('下载目录')}</strong>
                 <small title={state.downloadDirectory}>{t('保存目录：{0}', [state.downloadDirectory || '—'])}</small>
+                <small>{t('共 {0} 条记录 · 占用 {1}', [downloads.length, formatDownloadSize(totalBytes)])}</small>
               </div>
             </div>
             <div className="douyin-downloads-actions">
@@ -333,6 +432,14 @@ export default function DouyinWeb({ active = false }) {
                   <RefreshCw size={14} /><span>{t('恢复默认')}</span>
                 </button>
               )}
+              <button type="button" className="btn btn-outline btn-sm" disabled={busy}
+                title={t('扫描下载目录')} onClick={scanDownloadDirectory}>
+                <RefreshCw size={14} /><span>{t('扫描下载目录')}</span>
+              </button>
+              <button type="button" className="btn btn-outline btn-sm" disabled={busy}
+                title={t('清理失效记录')} onClick={cleanInvalidRecords}>
+                <Trash2 size={14} /><span>{t('清理失效记录')}</span>
+              </button>
               <button type="button" className="btn btn-outline btn-sm" disabled={busy}
                 title={t('更改保存位置')} onClick={chooseDownloadDirectory}>
                 <Folder size={14} /><span>{t('更改保存位置')}</span>
@@ -354,10 +461,96 @@ export default function DouyinWeb({ active = false }) {
               <button type="button" className="btn btn-outline btn-sm" onClick={() => setActionError('')}>{t('关闭提示')}</button>
             </div>
           )}
+
+          {(activeTasks.length > 0 || failedTasks.length > 0) && (
+            <div className="douyin-task-center" aria-label={t('下载任务')}>
+              <div className="douyin-task-center-head">
+                <strong>{t('下载任务')}</strong>
+                <span>{t('进行中 {0} · 失败 {1}', [activeTasks.length, failedTasks.length])}</span>
+              </div>
+              {activeTasks.map(task => {
+                const paused = task.status === 'paused';
+                const waiting = task.status === 'waiting';
+                const percent = Math.max(0, Math.min(100, Number(task.percent) || 0));
+                return (
+                  <div key={task.id} className={`douyin-task-item${paused ? ' is-paused' : ''}`}>
+                    <div className="douyin-task-info">
+                      <strong title={task.name}>{task.name}</strong>
+                      <div className="douyin-task-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={percent}>
+                        <div className="douyin-task-progress-fill" style={{ width: `${percent}%` }} />
+                      </div>
+                      <span>
+                        {paused ? t('已暂停') : waiting ? t('等待中') : t('下载中')}
+                        {` · ${percent}% · ${formatDownloadSize(task.loaded)} / ${formatDownloadSize(task.total)}`}
+                        {task.speed > 0 ? ` · ${formatDownloadSize(task.speed)}/s` : ''}
+                        {task.eta > 0 ? ` · ${t('剩余 {0}', [formatTaskEta(task.eta)])}` : ''}
+                      </span>
+                    </div>
+                    <div className="douyin-task-actions">
+                      {paused ? (
+                        <button type="button" className="btn btn-outline btn-sm" disabled={busy}
+                          onClick={() => controlTask('resume-download', task.id)}>{t('继续')}</button>
+                      ) : (
+                        <button type="button" className="btn btn-outline btn-sm" disabled={busy}
+                          onClick={() => controlTask('pause-download', task.id)}>{t('暂停')}</button>
+                      )}
+                      <button type="button" className="btn btn-outline btn-sm douyin-delete-selected" disabled={busy}
+                        onClick={() => controlTask('cancel-download', task.id)}>{t('取消')}</button>
+                    </div>
+                  </div>
+                );
+              })}
+              {failedTasks.map(task => (
+                <div key={task.id} className="douyin-task-item is-failed">
+                  <div className="douyin-task-info">
+                    <strong title={task.name}>{task.name}</strong>
+                    <span>{t('下载失败')}：{task.error}{task.httpStatus ? ` (HTTP ${task.httpStatus})` : ''}</span>
+                  </div>
+                  <div className="douyin-task-actions">
+                    <button type="button" className="btn btn-outline btn-sm" disabled={busy}
+                      onClick={() => controlTask('retry-download', task.id)}>{t('重试')}</button>
+                    <button type="button" className="btn btn-outline btn-sm" disabled={busy}
+                      onClick={() => controlTask('dismiss-failed-download', task.id)}>{t('移除记录')}</button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {downloads.length > 0 && (
+            <div className="douyin-downloads-filter">
+              <input type="search" className="input-field douyin-download-search" value={query}
+                aria-label={t('搜索下载记录')} placeholder={t('搜索下载记录')}
+                onChange={event => setQuery(event.target.value)} />
+              <select className="input-field douyin-download-select" value={sortBy} aria-label={t('排序')}
+                onChange={event => setSortBy(event.target.value)}>
+                <option value="newest">{t('最新优先')}</option>
+                <option value="oldest">{t('最早优先')}</option>
+                <option value="name">{t('按名称')}</option>
+                <option value="size">{t('按大小')}</option>
+              </select>
+              <select className="input-field douyin-download-select" value={typeFilter} aria-label={t('文件类型')}
+                onChange={event => setTypeFilter(event.target.value)}>
+                <option value="all">{t('全部类型')}</option>
+                <option value="video">{t('视频')}</option>
+                <option value="audio">{t('音频')}</option>
+                <option value="image">{t('图片')}</option>
+                <option value="other">{t('其他')}</option>
+              </select>
+            </div>
+          )}
+
           {downloads.length === 0 ? (
+            activeTasks.length === 0 && failedTasks.length === 0 ? (
+              <div className="douyin-downloads-empty">
+                <Download size={30} />
+                <p>{t('抖音下载的视频会记录在这里')}</p>
+              </div>
+            ) : null
+          ) : visibleDownloads.length === 0 ? (
             <div className="douyin-downloads-empty">
               <Download size={30} />
-              <p>{t('抖音下载的视频会记录在这里')}</p>
+              <p>{t('没有匹配的下载记录')}</p>
             </div>
           ) : (
             <>
@@ -372,21 +565,53 @@ export default function DouyinWeb({ active = false }) {
                 </button>
               </div>
               <ul className="douyin-download-list">
-                {downloads.map(item => (
+                {visibleDownloads.map(item => (
                   <li key={item.id} className="douyin-download-item">
                     <label className="douyin-download-check">
                       <input type="checkbox" checked={selectedIds.has(String(item.id))} disabled={busy}
                         aria-label={t('选择 {0}', [item.name])} onChange={() => toggleSelected(item.id)} />
                     </label>
                     <div className="douyin-download-meta">
-                      <strong title={item.name}>{item.name}</strong>
+                      {renamingId === String(item.id) ? (
+                        <div className="douyin-download-rename">
+                          <input className="input-field" value={renameValue} autoFocus
+                            aria-label={t('新文件名')} placeholder={t('新文件名')}
+                            onChange={event => setRenameValue(event.target.value)}
+                            onKeyDown={event => {
+                              if (event.key === 'Enter') { event.preventDefault(); void saveRename(item.id); }
+                              else if (event.key === 'Escape') { event.preventDefault(); setRenamingId(''); setRenameValue(''); }
+                            }} />
+                          <button type="button" className="btn btn-primary btn-sm" disabled={busy}
+                            onClick={() => saveRename(item.id)}>{t('保存')}</button>
+                          <button type="button" className="btn btn-outline btn-sm" disabled={busy}
+                            onClick={() => { setRenamingId(''); setRenameValue(''); }}>{t('取消')}</button>
+                        </div>
+                      ) : (
+                        <strong title={item.name}>{item.name}</strong>
+                      )}
                       <span>{formatDownloadSize(item.size)}{item.completedAt ? ` · ${formatDownloadTime(item.completedAt)}` : ''}</span>
                       <small title={item.path}>{item.path}</small>
                     </div>
-                    <button type="button" className="btn btn-outline btn-sm" disabled={busy}
-                      title={t('打开所在位置')} onClick={() => { setActionError(''); void run('open-download-file', { id: item.id }); }}>
-                      <Folder size={14} /><span>{t('打开所在位置')}</span>
-                    </button>
+                    <div className="douyin-download-actions">
+                      <button type="button" className="btn btn-outline btn-sm" disabled={busy}
+                        title={t('打开所在位置')} onClick={() => { setActionError(''); void run('open-download-file', { id: item.id }); }}>
+                        <Folder size={14} /><span>{t('打开所在位置')}</span>
+                      </button>
+                      <button type="button" className="btn btn-outline btn-sm" disabled={busy}
+                        title={t('复制路径')} onClick={() => { void copyDownloadPath(item.path); }}>
+                        <Copy size={14} /><span>{t('复制路径')}</span>
+                      </button>
+                      <button type="button" className="btn btn-outline btn-sm" disabled={busy || renamingId === String(item.id)}
+                        title={t('重命名')} onClick={() => startRename(item)}>
+                        <Edit3 size={14} /><span>{t('重命名')}</span>
+                      </button>
+                      {item.url && (
+                        <button type="button" className="btn btn-outline btn-sm" disabled={busy}
+                          title={t('重新下载')} onClick={() => redownloadRecord(item.id)}>
+                          <Download size={14} /><span>{t('重新下载')}</span>
+                        </button>
+                      )}
+                    </div>
                   </li>
                 ))}
               </ul>

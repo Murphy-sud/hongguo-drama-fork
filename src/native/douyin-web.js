@@ -322,6 +322,7 @@ function createDouyinController(deps = {}) {
     net,
     Menu,
     dialog,
+    Notification,
     getMainWindow,
     getDownloadRoot,
     fsImpl = fs,
@@ -379,6 +380,33 @@ function createDouyinController(deps = {}) {
     };
   }
 
+  function sanitizeFailedTask(record) {
+    if (!record || typeof record !== 'object') return null;
+    const url = String(record.url || '').trim();
+    if (!isHttpUrl(url)) return null;
+    const rawHeaders = record.headers && typeof record.headers === 'object' && !Array.isArray(record.headers) ? record.headers : {};
+    const headers = {};
+    for (const [key, value] of Object.entries(rawHeaders).slice(0, 30)) {
+      if (value === undefined || value === null) continue;
+      headers[String(key)] = String(value);
+    }
+    const timeout = Number(record.timeout);
+    return {
+      id: String(record.id || `failed-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`),
+      name: String(record.name || 'download').trim() || 'download',
+      url,
+      headers,
+      timeout: Number.isFinite(timeout) && timeout > 0 ? timeout : 0,
+      omitCookies: record.omitCookies === true,
+      error: String(record.error || '下载失败'),
+      httpStatus: Number(record.httpStatus) || 0,
+      createdAt: Number.isFinite(Number(record.createdAt)) ? Number(record.createdAt) : Date.now(),
+      failedAt: String(record.failedAt || new Date().toISOString()),
+      loaded: Math.max(0, Number(record.loaded) || 0),
+      total: Math.max(0, Number(record.total) || 0),
+    };
+  }
+
   function readPersisted() {
     try {
       const raw = fsImpl.readFileSync(stateFile, 'utf8');
@@ -390,6 +418,9 @@ function createDouyinController(deps = {}) {
       const records = Array.isArray(parsed?.douyinDownloads)
         ? parsed.douyinDownloads.map(sanitizeDownloadRecord).filter(Boolean).slice(0, 200)
         : [];
+      const failedTasks = Array.isArray(parsed?.douyinFailedDownloads)
+        ? parsed.douyinFailedDownloads.map(sanitizeFailedTask).filter(Boolean).slice(0, 50)
+        : [];
       let downloadDirectory = '';
       const savedDirectory = typeof parsed?.douyinDownloadDir === 'string' ? parsed.douyinDownloadDir.trim() : '';
       if (savedDirectory) {
@@ -399,9 +430,9 @@ function createDouyinController(deps = {}) {
           downloadDirectory = '';
         }
       }
-      return { scriptEnabled: parsed?.userscriptEnabled !== false, gmValues: cleanValues, downloads: records, downloadDirectory };
+      return { scriptEnabled: parsed?.userscriptEnabled !== false, gmValues: cleanValues, downloads: records, failedTasks, downloadDirectory };
     } catch (_) {
-      return { scriptEnabled: true, gmValues: {}, downloads: [], downloadDirectory: '' };
+      return { scriptEnabled: true, gmValues: {}, downloads: [], failedTasks: [], downloadDirectory: '' };
     }
   }
 
@@ -409,9 +440,12 @@ function createDouyinController(deps = {}) {
   let scriptEnabled = persisted.scriptEnabled;
   const gmValues = { ...persisted.gmValues };
   const douyinDownloads = [...persisted.downloads];
+  const failedDownloads = [...persisted.failedTasks];
   let downloadDirectoryOverride = persisted.downloadDirectory || '';
   let downloadRecordSeq = 0;
+  let failedTaskSeq = 0;
   let persistTimer = null;
+  let downloadStateTimer = null;
 
   function persistNow() {
     if (persistTimer) {
@@ -425,6 +459,7 @@ function createDouyinController(deps = {}) {
         userscriptEnabled: scriptEnabled,
         gmValues,
         douyinDownloads,
+        douyinFailedDownloads: failedDownloads,
         douyinDownloadDir: downloadDirectoryOverride,
       }, null, 2);
       const temporary = stateFile + '.tmp';
@@ -473,6 +508,19 @@ function createDouyinController(deps = {}) {
   }
 
   function getState() {
+    const downloadTasks = [...downloadJobs.values()].filter(job => !job.settled).map(job => ({
+      id: job.id,
+      name: job.fileName,
+      url: job.options.url,
+      status: job.paused ? 'paused' : (job.response ? 'downloading' : 'waiting'),
+      loaded: job.loaded || 0,
+      total: job.total || 0,
+      percent: job.total > 0 ? Math.min(100, Math.floor((job.loaded || 0) / job.total * 100)) : 0,
+      speed: Math.max(0, Math.round(job.speed || 0)),
+      eta: Math.max(0, Math.round(job.eta || 0)),
+      createdAt: job.createdAt,
+    }));
+    const downloadBytes = douyinDownloads.reduce((sum, item) => sum + (Number(item.size) || 0), 0);
     return {
       available: !!WebContentsView,
       visible: !!visible && !!view,
@@ -491,7 +539,19 @@ function createDouyinController(deps = {}) {
       defaultDownloadDirectory: getDefaultDouyinDownloadDir(),
       customDownloadDirectory: Boolean(downloadDirectoryOverride),
       downloads: douyinDownloads.map(item => ({ ...item })),
+      downloadTasks,
+      failedDownloads: failedDownloads.map(item => ({ ...item })),
+      downloadStats: { count: douyinDownloads.length, bytes: downloadBytes },
     };
+  }
+
+  function scheduleDownloadStateEmit() {
+    if (downloadStateTimer) return;
+    downloadStateTimer = setTimeout(() => {
+      downloadStateTimer = null;
+      emitState();
+    }, 250);
+    downloadStateTimer.unref?.();
   }
 
   function emitState() {
@@ -560,6 +620,10 @@ function createDouyinController(deps = {}) {
       try { if (job.filePath) fsImpl.unlinkSync(job.filePath); } catch (_) {}
     }
     downloadJobs.clear();
+    if (downloadStateTimer) {
+      clearTimeout(downloadStateTimer);
+      downloadStateTimer = null;
+    }
   }
 
   function resetPageTransient() {
@@ -712,14 +776,19 @@ function createDouyinController(deps = {}) {
   function handleDownloadStart(payload) {
     const id = String(payload?.id || '');
     const options = payload?.options;
-    if (!id || !options || typeof options !== 'object') return;
+    if (!id || !options || typeof options !== 'object') return false;
+    return startDownload(id, options);
+  }
+
+  function startDownload(id, options) {
+    if (!id || !options || typeof options !== 'object') return false;
     if (!isHttpUrl(options.url)) {
       emitGmEvent({ kind: 'download', id, event: 'error', data: { error: 'unsupported url' } });
-      return;
+      return false;
     }
     if (!net || !currentSession()) {
       emitGmEvent({ kind: 'download', id, event: 'error', data: { error: 'network unavailable' } });
-      return;
+      return false;
     }
     let directory;
     try {
@@ -727,11 +796,12 @@ function createDouyinController(deps = {}) {
       fsImpl.mkdirSync(directory, { recursive: true });
     } catch (error) {
       emitGmEvent({ kind: 'download', id, event: 'error', data: { error: String(error?.message || error || 'downloads unavailable') } });
-      return;
+      return false;
     }
     const fileName = sanitizeDownloadName(options.name, options.url);
     const filePath = uniqueDownloadPath(directory, fileName);
     const headers = sanitizeNetRequestHeaders(options.headers, options.url);
+    const timeoutMs = Math.max(0, Number(options.timeout) || 0);
     let request;
     try {
       request = net.request({
@@ -744,11 +814,25 @@ function createDouyinController(deps = {}) {
       });
     } catch (error) {
       emitGmEvent({ kind: 'download', id, event: 'error', data: { error: String(error?.message || error) } });
-      return;
+      return false;
     }
-    const job = { id, request, stream: null, filePath, timer: null, settled: false, aborted: false, status: 0, response: null };
+    const job = {
+      id, request, stream: null, filePath, fileName: pathImpl.basename(filePath),
+      timer: null, settled: false, aborted: false, paused: false, ended: false,
+      status: 0, response: null, loaded: 0, total: 0, speed: 0, eta: 0,
+      sampleTime: Date.now(), sampleLoaded: 0, pausedChunks: [], pausedBytes: 0,
+      createdAt: Date.now(),
+      options: {
+        url: String(options.url),
+        name: String(options.name || ''),
+        headers,
+        timeout: timeoutMs,
+        omitCookies: options.omitCookies === true,
+      },
+    };
     downloadJobs.set(id, job);
     emitGmEvent({ kind: 'download', id, event: 'loadstart', data: { finalUrl: String(options.url) } });
+    emitState();
 
     const cleanup = () => {
       if (job.timer) clearTimeout(job.timer);
@@ -765,13 +849,74 @@ function createDouyinController(deps = {}) {
       cleanup();
       try { job.request.abort(); } catch (_) {}
       discardFile();
+      if (event !== 'abort') recordFailedDownload(job, event, data);
       emitGmEvent({ kind: 'download', id, event, data });
+      emitState();
     };
-    const timeoutMs = Math.max(0, Number(options.timeout) || 0);
-    if (timeoutMs > 0) {
-      job.timer = setTimeout(() => finishFailure('timeout', { error: 'timeout', finalUrl: String(options.url) }), timeoutMs);
+    const scheduleTimeout = () => {
+      if (!(timeoutMs > 0) || job.settled) return;
+      if (job.timer) clearTimeout(job.timer);
+      job.timer = setTimeout(() => {
+        if (job.settled) return;
+        if (job.paused) {
+          scheduleTimeout();
+          return;
+        }
+        finishFailure('timeout', { error: 'timeout', finalUrl: String(options.url) });
+      }, timeoutMs);
       job.timer.unref?.();
-    }
+    };
+    const updateSpeed = () => {
+      const now = Date.now();
+      const elapsed = (now - job.sampleTime) / 1000;
+      if (elapsed < 0.25) return;
+      const delta = job.loaded - job.sampleLoaded;
+      job.speed = elapsed > 0 ? Math.max(0, delta / elapsed) : 0;
+      job.eta = job.speed > 0 && job.total > job.loaded ? Math.ceil((job.total - job.loaded) / job.speed) : 0;
+      job.sampleTime = now;
+      job.sampleLoaded = job.loaded;
+    };
+    const consumeChunk = buffer => {
+      if (job.settled) return;
+      job.loaded += buffer.length;
+      try { job.stream?.write?.(buffer); } catch (_) {}
+      updateSpeed();
+      emitGmEvent({
+        kind: 'download', id, event: 'progress',
+        data: { loaded: job.loaded, total: job.total, lengthComputable: job.total > 0, status: job.status, finalUrl: String(options.url) },
+      });
+    };
+    const finalizeDownload = () => {
+      if (job.settled) return;
+      const finish = () => {
+        if (job.settled) return;
+        job.settled = true;
+        job.speed = 0;
+        job.eta = 0;
+        cleanup();
+        recordCompletedDownload({
+          filePath,
+          url: String(options.url),
+          size: job.loaded,
+          completedAt: new Date().toISOString(),
+        });
+        notifyDownloadCompleted(job.fileName);
+        emitGmEvent({
+          kind: 'download', id, event: 'load',
+          data: { status: job.status, statusText: job.statusText || '', finalUrl: String(options.url), fileName: job.fileName },
+        });
+        emitState();
+      };
+      if (typeof job.stream?.end === 'function') job.stream.end(finish);
+      else finish();
+    };
+    job.resumePending = () => {
+      const chunks = job.pausedChunks.splice(0);
+      job.pausedBytes = 0;
+      for (const chunk of chunks) consumeChunk(chunk);
+      if (job.ended) finalizeDownload();
+    };
+    scheduleTimeout();
     request.on('error', error => {
       finishFailure('error', { error: String(error?.message || error || 'network error'), status: job.status, finalUrl: String(options.url) });
     });
@@ -781,10 +926,11 @@ function createDouyinController(deps = {}) {
     request.on('response', response => {
       job.response = response;
       job.status = Number(response.statusCode) || 0;
-      const statusText = String(response.statusMessage || '');
+      job.statusText = String(response.statusMessage || '');
       const declaredTotal = Number(headerFirst(response.headers, 'content-length')) || 0;
+      job.total = declaredTotal > 0 ? declaredTotal : 0;
       if (job.status < 200 || job.status >= 300) {
-        finishFailure('error', { error: `HTTP ${job.status}`, status: job.status, statusText, finalUrl: String(options.url) });
+        finishFailure('error', { error: `HTTP ${job.status}`, status: job.status, statusText: job.statusText, finalUrl: String(options.url) });
         return;
       }
       try {
@@ -793,45 +939,162 @@ function createDouyinController(deps = {}) {
         finishFailure('error', { error: String(error?.message || error), status: job.status, finalUrl: String(options.url) });
         return;
       }
-      job.stream.on('error', error => {
+      job.stream.on?.('error', error => {
         finishFailure('error', { error: String(error?.message || error), status: job.status, finalUrl: String(options.url) });
       });
-      let loaded = 0;
+      if (job.paused) {
+        try { response.pause?.(); } catch (_) {}
+        try { job.stream.pause?.(); } catch (_) {}
+      }
       response.on('data', chunk => {
         if (job.settled) return;
         const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-        loaded += buffer.length;
-        try { job.stream.write(buffer); } catch (_) {}
-        emitGmEvent({
-          kind: 'download', id, event: 'progress',
-          data: { loaded, total: declaredTotal, lengthComputable: declaredTotal > 0, status: job.status, finalUrl: String(options.url) },
-        });
+        if (job.paused) {
+          job.pausedChunks.push(buffer);
+          job.pausedBytes += buffer.length;
+          if (job.pausedBytes > 64 * 1024 * 1024) {
+            finishFailure('error', { error: '暂停期间缓存过多，已停止下载', status: job.status, finalUrl: String(options.url) });
+            return;
+          }
+          return;
+        }
+        consumeChunk(buffer);
+        scheduleDownloadStateEmit();
       });
       response.on('error', error => {
         finishFailure('error', { error: String(error?.message || error || 'response error'), status: job.status, finalUrl: String(options.url) });
       });
       response.on('end', () => {
         if (job.settled) return;
-        job.stream.end(() => {
-          if (job.settled) return;
-          job.settled = true;
-          cleanup();
-          recordCompletedDownload({
-            filePath,
-            url: String(options.url),
-            size: loaded,
-            completedAt: new Date().toISOString(),
-          });
-          emitGmEvent({
-            kind: 'download', id, event: 'load',
-            data: { status: job.status, statusText, finalUrl: String(options.url), fileName: pathImpl.basename(filePath) },
-          });
-        });
+        job.ended = true;
+        if (job.paused) return;
+        finalizeDownload();
       });
     });
     try { request.end(); } catch (error) {
       finishFailure('error', { error: String(error?.message || error), finalUrl: String(options.url) });
     }
+    return true;
+  }
+
+  function notifyDownloadCompleted(fileName) {
+    try {
+      if (!Notification || typeof Notification !== 'function' || Notification.isSupported?.() === false) return;
+      const notification = new Notification({ title: '抖音下载完成', body: fileName, silent: false });
+      notification.on?.('click', () => {
+        const win = mainWindowGetter();
+        if (!win || win.isDestroyed?.()) return;
+        try {
+          if (win.isMinimized?.()) win.restore?.();
+          win.show?.();
+          win.focus?.();
+        } catch (_) {}
+      });
+      notification.show?.();
+    } catch (_) {}
+  }
+
+  function recordFailedDownload(job, event, data) {
+    const record = {
+      id: `failed-${Date.now()}-${++failedTaskSeq}`,
+      name: job.fileName,
+      url: job.options.url,
+      headers: job.options.headers,
+      timeout: job.options.timeout,
+      omitCookies: job.options.omitCookies,
+      error: String(data?.error || event || 'download failed'),
+      httpStatus: Number(data?.status) || Number(job.status) || 0,
+      createdAt: job.createdAt || Date.now(),
+      failedAt: new Date().toISOString(),
+      loaded: job.loaded || 0,
+      total: job.total || 0,
+    };
+    failedDownloads.unshift(record);
+    if (failedDownloads.length > 50) failedDownloads.length = 50;
+    persistNow();
+  }
+
+  function pauseDownload(id) {
+    const job = downloadJobs.get(String(id || ''));
+    if (!job || job.settled) return { success: false, error: '下载任务不存在' };
+    if (job.paused) return { success: true, status: 'paused' };
+    job.paused = true;
+    job.speed = 0;
+    job.eta = 0;
+    try { job.response?.pause?.(); } catch (_) {}
+    try { job.stream?.pause?.(); } catch (_) {}
+    emitState();
+    return { success: true, status: 'paused' };
+  }
+
+  function resumeDownload(id) {
+    const job = downloadJobs.get(String(id || ''));
+    if (!job || job.settled) return { success: false, error: '下载任务不存在' };
+    if (!job.paused) return { success: true, status: 'downloading' };
+    job.paused = false;
+    job.sampleTime = Date.now();
+    job.sampleLoaded = job.loaded;
+    try { job.response?.resume?.(); } catch (_) {}
+    try { job.stream?.resume?.(); } catch (_) {}
+    job.resumePending?.();
+    emitState();
+    return { success: true, status: 'downloading' };
+  }
+
+  function cancelDownload(id) {
+    const key = String(id || '');
+    const job = downloadJobs.get(key);
+    if (!job || job.settled) return { success: false, error: '下载任务不存在' };
+    job.aborted = true;
+    job.settled = true;
+    if (job.timer) clearTimeout(job.timer);
+    cleanupDownloadJob(job);
+    try { job.request.abort(); } catch (_) {}
+    discardJobFile(job);
+    emitGmEvent({ kind: 'download', id: key, event: 'abort', data: { error: 'aborted' } });
+    emitState();
+    return { success: true };
+  }
+
+  function retryFailedDownload(id) {
+    const key = String(id || '');
+    const index = failedDownloads.findIndex(item => item.id === key);
+    if (index < 0) return { success: false, error: '失败任务不存在' };
+    const record = failedDownloads[index];
+    failedDownloads.splice(index, 1);
+    persistNow();
+    const newId = `retry-${Date.now()}-${++failedTaskSeq}`;
+    const started = startDownload(newId, {
+      url: record.url,
+      name: record.name,
+      headers: record.headers,
+      timeout: record.timeout,
+      omitCookies: record.omitCookies,
+    });
+    if (!started) {
+      failedDownloads.splice(index, 0, record);
+      persistNow();
+      emitState();
+      return { success: false, error: '重试启动失败' };
+    }
+    emitState();
+    return { success: true, id: newId };
+  }
+
+  function dismissFailedDownload(id) {
+    const key = String(id || '');
+    const index = failedDownloads.findIndex(item => item.id === key);
+    if (index < 0) return { success: false, error: '失败任务不存在' };
+    failedDownloads.splice(index, 1);
+    persistNow();
+    emitState();
+    return { success: true };
+  }
+
+  function cleanupDownloadJob(job) {
+    if (job.timer) clearTimeout(job.timer);
+    job.timer = null;
+    downloadJobs.delete(job.id);
   }
 
   function recordCompletedDownload({ filePath, url, size, completedAt }) {
@@ -860,11 +1123,11 @@ function createDouyinController(deps = {}) {
     if (!job || job.settled) return;
     job.aborted = true;
     job.settled = true;
-    if (job.timer) clearTimeout(job.timer);
-    downloadJobs.delete(id);
+    cleanupDownloadJob(job);
     try { job.request.abort(); } catch (_) {}
     discardJobFile(job);
     emitGmEvent({ kind: 'download', id, event: 'abort', data: { error: 'aborted' } });
+    emitState();
   }
 
   function discardJobFile(job) {
@@ -1481,11 +1744,169 @@ function createDouyinController(deps = {}) {
     }
   }
 
+  function findDownloadRecord(id) {
+    return douyinDownloads.find(item => item.id === String(id ?? '')) || null;
+  }
+
+  function renameDownloadRecord(payload) {
+    const id = typeof payload === 'object' && payload !== null ? String(payload.id ?? '') : '';
+    const requested = typeof payload === 'object' && payload !== null ? String(payload.name ?? '').trim() : '';
+    const record = findDownloadRecord(id);
+    if (!record) return { success: false, error: '下载记录不存在' };
+    if (!requested) return { success: false, error: '请输入新文件名' };
+    let name = sanitizeDownloadName(requested.replace(/[\\/]/g, '_'), record.url || record.path);
+    const oldPath = pathImpl.resolve(record.path);
+    const extension = pathImpl.extname(oldPath);
+    if (!pathImpl.extname(name) && extension) name += extension;
+    if (name === pathImpl.basename(oldPath)) return { success: true, name: record.name, path: record.path };
+    const directory = pathImpl.dirname(oldPath);
+    const target = pathImpl.resolve(directory, name);
+    if (pathImpl.dirname(target) !== directory) return { success: false, error: '文件名无效' };
+    if (!fsImpl.existsSync(oldPath)) return { success: false, error: '文件不存在' };
+    if (fsImpl.existsSync(target)) return { success: false, error: '同名文件已存在' };
+    try {
+      fsImpl.renameSync(oldPath, target);
+    } catch (error) {
+      return { success: false, error: String(error?.message || error || '重命名失败') };
+    }
+    record.name = name;
+    record.path = target;
+    persistNow();
+    emitState();
+    return { success: true, name, path: target };
+  }
+
+  function redownloadDownload(payload) {
+    const id = typeof payload === 'object' && payload !== null ? payload.id : payload;
+    const record = findDownloadRecord(id);
+    if (!record) return { success: false, error: '下载记录不存在' };
+    if (!isHttpUrl(record.url)) return { success: false, error: '该记录没有可用的下载地址' };
+    const newId = `redownload-${Date.now()}-${++failedTaskSeq}`;
+    const started = startDownload(newId, {
+      url: record.url,
+      name: record.name,
+      headers: { Referer: 'https://www.douyin.com/' },
+      timeout: 0,
+      omitCookies: false,
+    });
+    if (!started) return { success: false, error: '重新下载启动失败' };
+    return { success: true, id: newId };
+  }
+
+  function sameFsPath(left, right) {
+    const a = pathImpl.resolve(left);
+    const b = pathImpl.resolve(right);
+    return process.platform === 'win32' ? a.toLowerCase() === b.toLowerCase() : a === b;
+  }
+
+  function scanDownloadDirectory() {
+    const directory = getDouyinDownloadDir();
+    try {
+      fsImpl.mkdirSync(directory, { recursive: true });
+    } catch (error) {
+      return { success: false, error: String(error?.message || error || '无法读取下载目录') };
+    }
+    let entries;
+    try {
+      entries = fsImpl.readdirSync(directory, { withFileTypes: true });
+    } catch (error) {
+      return { success: false, error: String(error?.message || error || '无法读取下载目录') };
+    }
+    let added = 0;
+    let updated = 0;
+    for (const entry of entries) {
+      if (!entry?.isFile?.()) continue;
+      if (String(entry.name || '').startsWith('.')) continue;
+      const fullPath = pathImpl.join(directory, String(entry.name));
+      let stat;
+      try { stat = fsImpl.statSync(fullPath); } catch (_) { continue; }
+      if (!stat?.isFile?.()) continue;
+      const existing = douyinDownloads.find(item => sameFsPath(item.path, fullPath));
+      if (existing) {
+        const size = Number(stat.size) || 0;
+        if (existing.size !== size) {
+          existing.size = size;
+          updated += 1;
+        }
+        continue;
+      }
+      const record = {
+        id: `scan-${Date.now()}-${++downloadRecordSeq}`,
+        name: String(entry.name),
+        path: fullPath,
+        url: '',
+        size: Number(stat.size) || 0,
+        completedAt: new Date(Number(stat.mtimeMs) || Date.now()).toISOString(),
+      };
+      douyinDownloads.push(record);
+      added += 1;
+    }
+    if (added > 0) {
+      douyinDownloads.sort((a, b) => Date.parse(b.completedAt || '') - Date.parse(a.completedAt || ''));
+      if (douyinDownloads.length > 200) douyinDownloads.length = 200;
+    }
+    if (added > 0 || updated > 0) {
+      persistNow();
+      emitState();
+    }
+    return { success: true, added, updated, total: douyinDownloads.length };
+  }
+
+  function cleanInvalidDownloadRecords() {
+    const removed = [];
+    for (let index = douyinDownloads.length - 1; index >= 0; index -= 1) {
+      const record = douyinDownloads[index];
+      let valid = false;
+      try {
+        const stat = fsImpl.statSync(record.path);
+        valid = !!stat?.isFile?.();
+      } catch (_) {
+        valid = false;
+      }
+      if (!valid) {
+        removed.push(record);
+        douyinDownloads.splice(index, 1);
+      }
+    }
+    if (removed.length) {
+      persistNow();
+      emitState();
+    }
+    return { success: true, removed: removed.length, total: douyinDownloads.length };
+  }
+
   async function command(action, payload) {
     const name = String(action || '');
     if (disposed) return { success: false, error: '内嵌网页已关闭' };
     if (name === 'choose-download-dir') {
       return chooseDownloadDirectory();
+    }
+    if (name === 'pause-download') {
+      return pauseDownload(typeof payload === 'object' && payload !== null ? payload.id : payload);
+    }
+    if (name === 'resume-download') {
+      return resumeDownload(typeof payload === 'object' && payload !== null ? payload.id : payload);
+    }
+    if (name === 'cancel-download') {
+      return cancelDownload(typeof payload === 'object' && payload !== null ? payload.id : payload);
+    }
+    if (name === 'retry-download') {
+      return retryFailedDownload(typeof payload === 'object' && payload !== null ? payload.id : payload);
+    }
+    if (name === 'dismiss-failed-download') {
+      return dismissFailedDownload(typeof payload === 'object' && payload !== null ? payload.id : payload);
+    }
+    if (name === 'rename-download') {
+      return renameDownloadRecord(payload);
+    }
+    if (name === 'redownload-download') {
+      return redownloadDownload(payload);
+    }
+    if (name === 'scan-download-dir') {
+      return scanDownloadDirectory();
+    }
+    if (name === 'clean-invalid-downloads') {
+      return cleanInvalidDownloadRecords();
     }
     if (name === 'reset-download-dir') {
       downloadDirectoryOverride = '';
