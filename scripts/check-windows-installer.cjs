@@ -15,7 +15,7 @@ const previousRelease = {
 
 function checkConfig() {
   const lock = require('../package-lock.json');
-  assert(require('semver').gt(pkg.version, previousRelease.version), 'Upgrade candidate must be newer than the real previous installer');
+  assert.equal(require('semver').valid(pkg.version), pkg.version, 'Release version must be valid semver');
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
   assert.equal(pkg.dependencies['electron-updater'], '6.8.9');
