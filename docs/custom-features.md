@@ -1,0 +1,190 @@
+# 原项目与新增功能记录（v10.4.3 分支）
+
+本文档用于区分「原项目」与「本工作区新增/修改功能」，方便后续同步上游或继续迭代。
+
+## 1. 基线信息
+
+- 基线提交：`510326a`（`baseline: upstream v10.4.3 snapshot`）
+- 基线版本：红果短剧 `10.4.3`
+- 本工作区是在该基线上维护的定制分支。
+- 通过以下命令可查看本工作区相对原项目的完整差异：
+
+```powershell
+git diff 510326a
+git status --short
+```
+
+> 说明：`build/ffmpeg/*.exe` 与 `dist-react/` 属于本地开发/构建产物，被 `.gitignore` 忽略，不计入源码改动。
+
+## 2. 原项目（保留不变的部分）
+
+以下原有功能与核心模块保持原项目逻辑，本次新增功能仅在其入口或外围做接入：
+
+- 红果短剧发现页、热播推荐、沉浸刷剧、搜索、剧库、观看记录
+- 红果账号登录、云端记录同步、官方收藏与账号互动
+- 在线播放、下载队列、分集合并、兼容转码、NAS 导出
+- 播放诊断、代理设置、应用更新、公告、侧栏模块显隐
+- Android / TV / Docker / 服务器等原有目录与构建流程
+
+同步上游时，建议将本工作区改动视为独立补丁集合，原项目主体逻辑不要回退。
+
+## 3. 新增与修改功能
+
+### 3.1 抖音网页嵌入与「抖音优化」油猴脚本
+
+核心能力：
+
+- 新增独立「抖音网页」侧栏入口，使用懒创建的 `WebContentsView` 承载内嵌页面。
+- 独立持久化会话：`persist:douyin-web`。
+- 导航白名单：仅允许 `douyin.com`、`*.douyin.com`、`iesdouyin.com`、`*.iesdouyin.com` 的 http/https 地址；拒绝凭据 URL。
+- 沙箱 preload 注入 GM API 兼容层、依赖库和「抖音优化」用户脚本：
+  - `unsafeWindow`
+  - `GM_getValue` / `GM_setValue` / `GM_deleteValue` / `GM_setValues` / `GM_listValues` / `GM_getResourceText` / `GM_info`
+  - `GM_addValueChangeListener` / `GM_removeValueChangeListener`
+  - `GM_registerMenuCommand` / `GM_unregisterMenuCommand`
+  - `GM_xmlhttpRequest` / `GM_download`
+- 内置第三方脚本与依赖：
+  - `src/native/userscripts/douyin-optimize/douyin-optimize.user.txt`
+  - `00-coverumd.lib.txt`、`01-utils.lib.txt`、`02-domutils.lib.txt`、`03-pops.lib.txt`、`04-qmsg.lib.txt`
+  - 来源与许可见该目录 `README.txt` 与根目录 `THIRD-PARTY-NOTICES.md`
+- GM 数据存储：`userData/douyin-web.json`
+- 脚本菜单使用原生 Electron `Menu` 弹出，避免被内嵌原生视图遮挡。
+- 内嵌页面工具栏不显示加载地址提示框（已移除 `.douyin-address`）。
+- 抖音会话加入应用代理管理列表，跟随设置中的系统/手动代理/直连配置。
+
+脚本检查更新：
+
+- 工具栏「检查脚本」按顺序尝试镜像源：
+  - `raw.githubusercontent.com`
+  - `fastly.jsdelivr.net`
+  - `cdn.jsdelivr.net`
+  - `raw.gitmirror.com`
+- 遵循应用当前代理设置（含本地手动代理）。
+- 发现新版本后自动保存到：
+  - `userData/userscripts/douyin-optimize/douyin-optimize.user.txt`
+- 更新后刷新内嵌页面；不修改随包内置脚本文件。
+
+### 3.2 抖音下载目录与文件管理
+
+- 默认保存目录：当前应用下载根目录的同级 `douyinvideo` 文件夹。
+  - 例如下载目录为 `C:\Users\Administrator\Downloads`，则保存到 `C:\Users\Administrator\douyinvideo`。
+- 支持「更改保存位置」：调用系统文件夹选择器自定义保存目录，并持久化到 `userData/douyin-web.json` 的 `douyinDownloadDir`。
+- 支持「恢复默认」，恢复为同级 `douyinvideo`。
+- 抖音页面新增子栏目「下载目录」：
+  - 显示保存路径、文件列表、大小、完成时间、完整路径
+  - 支持打开保存文件夹、打开所在位置
+  - 支持每条记录勾选、全选/取消全选、删除选中
+  - 删除会同时删除磁盘文件并移除记录；文件不存在时可清理记录
+  - 单条记录通过内部记录 ID 定位，避免渲染层传入任意路径
+- 下载完成记录写入 `userData/douyin-web.json` 的 `douyinDownloads`，最多保留 200 条。
+- 已修复 GM_download 事件处理：
+  - `loadstart` 不再误判为下载失败
+  - 跨域请求的完整 `Referer` 自动降级为来源根地址，避免 `net::ERR_BLOCKED_BY_CLIENT`
+
+### 3.3 视觉风格页面与自定义背景
+
+- 侧边栏「视觉风格」点击后进入独立页面（不再直接切换深浅色）。
+- 页面支持：
+  - 主题模式：跟随系统 / 浅色 / 深色
+  - 背景图片：选择、更换、重新裁剪、移除、预览
+  - 覆盖透明度：0%–100% 滑块实时调整
+  - 自定义裁剪：拖动裁剪框移动，拖动 8 个边缘/四角手柄缩放
+- 背景与透明度持久化在 `localStorage`：
+  - key：`hongguo-experience-preview:appearance-background`
+- 背景图片以压缩后的 `data:image/jpeg;base64,...` 保存。
+- 启用背景后，界面通过 CSS 变量变为半透明表面。
+- 修复自定义背景层遮挡侧边栏的问题：提升 `.app-layout` 与 `.sidebar` 的层叠层级。
+
+### 3.4 应用更新卡片显示时机
+
+- 启动/后台检查更新仍会更新侧边栏状态（红点、下载更新文字）。
+- 更新卡片不再自动弹出，仅在用户主动点击更新入口时显示：
+  - 侧边栏「下载更新」
+  - 设置页「检查更新」
+
+### 3.5 侧边栏底部作者信息
+
+- 侧边栏底部左侧从原项目名称改为：`关于作者Murphy`
+- 右侧保留版本号显示，例如 `v10.4.3`
+
+## 4. 文件清单
+
+### 4.1 新增文件
+
+- `src/native/douyin-web.js`
+- `src/native/douyin-preload.js`
+- `src/native/douyin-web.test.cjs`
+- `src/native/douyin-preload.test.cjs`
+- `src/native/userscripts/douyin-optimize/`（脚本、依赖库、README）
+- `src/components/DouyinWeb.jsx`
+- `src/components/DouyinWeb.css`
+- `src/themeBackground.js`
+- `src/visualStyleModel.mjs`
+- `src/components/VisualStyle.jsx`
+- `src/components/VisualStyle.css`
+- `src/components/__tests__/visual-style.test.mjs`
+- `docs/custom-features.md`（本文档）
+
+### 4.2 修改的原项目文件
+
+- `main.js`
+  - 引入并创建抖音网页控制器
+  - 抖音 IPC 接口
+  - 抖音会话加入代理管理
+  - 窗口打开/关闭时创建与清理抖音控制器
+  - 主框架导航时隐藏内嵌视图
+- `preload.js`
+  - 暴露抖音状态/位置/显隐/命令/状态监听 API
+- `src/App.jsx`
+  - 接入抖音网页页面
+  - 接入视觉风格页面
+  - 渲染自定义背景层
+  - 侧边栏「视觉风格」改为页面跳转
+  - 侧边栏底部作者信息改为「关于作者Murphy」
+- `src/components/AppUpdateNotice.jsx`
+  - 后台检查不自动弹出更新卡片
+- `src/index.css`
+  - 自定义背景层、半透明界面变量、层叠上下文修复
+- `src/sidebarModules.mjs`
+  - 新增抖音网页模块项
+- `src/i18n/en.json`、`src/i18n/vi.json`、`src/i18n/zh-TW.json`
+  - 抖音网页、下载目录、视觉风格、作者信息相关文案
+- `scripts/check-app-update-ui.cjs`
+  - 更新卡片显示时机测试
+- `src/components/__tests__/stealth-wake-region.test.mjs`
+  - 补充 `themeBackground` 测试桩
+- `THIRD-PARTY-NOTICES.md`
+  - 第三方油猴脚本与依赖库许可说明
+
+### 4.3 本地环境产物（不纳入版本控制）
+
+- `build/ffmpeg/ffmpeg.exe`
+- `build/ffmpeg/ffprobe.exe`
+- `build/ffmpeg/librempeg.exe`
+- `dist-react/`
+
+## 5. 后续同步上游时的合并提示
+
+1. 保留上述新增文件，不要把新增模块误删。
+2. 合并以下文件时重点检查冲突：
+   - `main.js`：抖音控制器的创建/清理、新增 IPC、代理会话列表
+   - `preload.js`：抖音桥接 API
+   - `src/App.jsx`：背景层、`theme` 页面路由、侧边栏作者信息、抖音入口
+   - `src/index.css`：自定义背景变量与层叠上下文
+   - `src/components/AppUpdateNotice.jsx`：仅手动入口显示更新卡片
+   - `src/i18n/*.json`：保留新增翻译 key
+   - `src/sidebarModules.mjs`：保留 `douyin` 模块
+3. 如果上游重命名或调整下载根目录读取逻辑，需要同步更新 `main.js` 中传给 `createDouyinController` 的 `getDownloadRoot`。
+4. 如果上游调整侧边栏/主题样式，需要验证自定义背景启用时侧边栏仍位于背景层之上。
+5. 合并后至少运行以下检查：
+
+```powershell
+node --test src/native/douyin-web.test.cjs src/native/douyin-preload.test.cjs
+node --test src/components/__tests__/visual-style.test.mjs src/components/__tests__/language.test.mjs
+node scripts/check-app-update-ui.cjs
+node src/components/check-ui-state.cjs
+node scripts/check-code-hygiene.cjs
+node scripts/check-renderer-security.cjs
+```
+
+开发版如缺少 FFmpeg，可使用仓库 `scripts/setup-ffmpeg.js` 或把 `ffmpeg.exe`、`ffprobe.exe`、`librempeg.exe` 放入 `build/ffmpeg/`（该目录不纳入 Git）。

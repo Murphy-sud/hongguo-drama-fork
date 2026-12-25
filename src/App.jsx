@@ -1,7 +1,8 @@
 import { t, useLanguage } from './i18n';
 // 红果短剧：版本及发行状态见 package.json 和 docs/release-6.4.md。
 import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
-import { Film, Download, Settings, Play, Home, Search, Clock, User, Moon, Sun, Sparkles, Activity } from './components/icons';
+import { Film, Download, Settings, Play, Home, Search, Clock, User, Moon, Sun, Sparkles, Activity, Globe } from './components/icons';
+import DouyinWeb from './components/DouyinWeb';
 import HongguoDownload from './components/HongguoDownload';
 import DownloadManager from './components/DownloadManager';
 import SettingsPage from './components/Settings';
@@ -10,7 +11,9 @@ import Player from './components/Player';
 import Browse from './components/Browse';
 import PageMenu from './components/PageMenu';
 import WatchHistory from './components/WatchHistory';
-import { initializeTheme, setThemePreference } from './theme';
+import { initializeTheme } from './theme';
+import { getAppearanceBackground, initializeAppearanceBackground, APPEARANCE_BACKGROUND_EVENT } from './themeBackground';
+import VisualStyle from './components/VisualStyle';
 import useStealthWindow from './components/useStealthWindow';
 import './components/StealthWindow.css';
 import AppUpdateNotice from './components/AppUpdateNotice';
@@ -42,6 +45,7 @@ const MENU = [
   { id: 'manager', label: '下载管理', icon: Download },
   { id: 'account', label: '红果账号', icon: User },
   { id: 'diagnostics', label: '播放诊断', icon: Activity },
+  { id: 'douyin', label: '抖音网页', icon: Globe },
   { id: 'settings', label: '设置', icon: Settings },
 ];
 
@@ -56,7 +60,11 @@ export default function App({ platformPages = {} }) {
   const [wakeRegionFocus, setWakeRegionFocus] = useState(0);
   const [playbackSettingsFocus, setPlaybackSettingsFocus] = useState(0);
   const [wakeSettingsOpening, setWakeSettingsOpening] = useState(false);
-  useLayoutEffect(() => initializeTheme(), []);
+  useLayoutEffect(() => {
+    const cleanupTheme = initializeTheme();
+    initializeAppearanceBackground();
+    return cleanupTheme;
+  }, []);
   const [layout, setLayout] = useState('landscape');
   const [layoutBusy, setLayoutBusy] = useState(false);
   const [actionsHidden, setActionsHidden] = useState(false);
@@ -67,6 +75,7 @@ export default function App({ platformPages = {} }) {
   const [lightsOffEnabled, setLightsOffEnabled] = useState(false);
   const [lightsDimmed, setLightsDimmed] = useState(false);
   const [isDarkTheme, setIsDarkTheme] = useState(() => typeof document !== 'undefined' && document.documentElement?.dataset?.theme === 'dark');
+  const [appearanceBackground, setAppearanceBackground] = useState(() => getAppearanceBackground());
   useEffect(() => {
     const root = typeof document !== 'undefined' ? document.documentElement : null;
     if (!root) return undefined;
@@ -75,16 +84,17 @@ export default function App({ platformPages = {} }) {
     const observer = typeof MutationObserver === 'function' ? new MutationObserver(syncTheme) : null;
     observer?.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
     window.addEventListener?.('hongguo-theme-preference-changed', syncTheme);
+    const syncBackground = event => {
+      if (event?.detail && typeof event.detail === 'object') setAppearanceBackground(event.detail);
+      else setAppearanceBackground(getAppearanceBackground());
+    };
+    window.addEventListener?.(APPEARANCE_BACKGROUND_EVENT, syncBackground);
     return () => {
       observer?.disconnect();
       window.removeEventListener?.('hongguo-theme-preference-changed', syncTheme);
+      window.removeEventListener?.(APPEARANCE_BACKGROUND_EVENT, syncBackground);
     };
   }, []);
-  const toggleThemeStyle = () => {
-    const next = isDarkTheme ? 'light' : 'dark';
-    try { setThemePreference(next); } catch {}
-    setIsDarkTheme(next === 'dark');
-  };
   const [hiddenSidebarItems, setHiddenSidebarItems] = useState(() => readHiddenSidebarItems());
   const [pureWatchMode, setPureWatchMode] = useState(() => readPureWatchMode());
   const effectiveHiddenSidebarItems = getEffectiveHiddenSidebarItems(hiddenSidebarItems, pureWatchMode);
@@ -318,6 +328,10 @@ export default function App({ platformPages = {} }) {
         return <DownloadManager active={page === id} onNavigate={navigate} />;
       case 'diagnostics':
         return <DiagnosticsSettings standalone />;
+      case 'douyin':
+        return <DouyinWeb active={page === id} />;
+      case 'theme':
+        return <VisualStyle active={page === id} />;
       case 'settings':
         if (platformPages.settings) return React.createElement(platformPages.settings, { active: page === id, appInfo });
         return <SettingsPage active={page === id} preview={appInfo?.preview} appInfo={appInfo} wakeRegionFocus={wakeRegionFocus} playbackSettingsFocus={playbackSettingsFocus} />;
@@ -353,9 +367,18 @@ export default function App({ platformPages = {} }) {
       if (page === 'immersive' && immersiveStage) window.electronAPI.setWindowButtonsVisible(true).catch(() => {});
     };
   }, [immersiveStage, isMac, page]);
-  const currentPage = MENU.find((item) => item.id === page);
+  const currentPage = MENU.find((item) => item.id === page) || (page === 'theme' ? { id: 'theme', label: '视觉风格' } : null);
+  const customBackgroundImage = appearanceBackground?.image || '';
+  const customBackgroundOverlayOpacity = Math.max(0, Math.min(1, 1 - (Number(appearanceBackground?.overlayTransparency) || 0) / 100));
 
   return (
+    <>
+    {customBackgroundImage && (
+      <div className="app-custom-background" aria-hidden="true">
+        <div className="app-custom-background-image" style={{ backgroundImage: `url("${customBackgroundImage}")` }} />
+        <div className="app-custom-background-overlay" style={{ opacity: customBackgroundOverlayOpacity }} />
+      </div>
+    )}
     <div className={`app-layout ${mobile ? 'platform-android' : ''} ${!mobile && sidebarCollapsed ? 'sidebar-collapsed' : ''} ${stealthMode ? 'stealth-mode' : ''} ${isMac ? 'platform-mac' : ''} ${page === 'immersive' ? 'immersive-page' : ''} layout-${layout} ${page === 'player' ? 'player-focused' : ''} ${borderless && page === 'player' && layout === 'portrait' ? 'player-borderless' : ''}`}>
       <aside className="sidebar" aria-label={t("主导航")}>
         <div className="sidebar-window-drag" aria-hidden="true" />
@@ -417,10 +440,11 @@ export default function App({ platformPages = {} }) {
           {!hiddenSidebarItems.has('theme') && (
             <button
               type="button"
-              className="sidebar-item"
-              title={t(isDarkTheme ? '视觉风格：深色（点击切换浅色）' : '视觉风格：浅色（点击切换深色）')}
-              aria-label={t(isDarkTheme ? '切换为浅色视觉风格' : '切换为深色视觉风格')}
-              onClick={toggleThemeStyle}
+              className={`sidebar-item ${page === 'theme' ? 'active' : ''}`}
+              title={t('视觉风格')}
+              aria-label={t('视觉风格')}
+              aria-current={page === 'theme' ? 'page' : undefined}
+              onClick={() => navigate('theme')}
             >
               {isDarkTheme ? <Sun size={19} /> : <Moon size={19} />}
               <span>{t("视觉风格")}</span>
@@ -470,7 +494,7 @@ export default function App({ platformPages = {} }) {
             aria-current={page === 'settings' ? 'page' : undefined} onClick={() => navigate('settings')}>
             <Settings size={19} /><span>{t("软件设置")}</span>
           </button>
-          <div className="footer-note"><span className="footer-brand">{t(appInfo?.preview ? '功能预览' : '红果短剧')}</span><span>{t(appInfo?.version ? `v${appInfo.version.replace(/^(\d+\.\d+)\.0$/, '$1')}` : '')}</span></div>
+          <div className="footer-note"><span className="footer-brand">{t('关于作者Murphy')}</span><span>{t(appInfo?.version ? `v${appInfo.version.replace(/^(\d+\.\d+)\.0$/, '$1')}` : '')}</span></div>
         </div>
       </aside>
       <div className="main-wrapper">
@@ -556,5 +580,6 @@ export default function App({ platformPages = {} }) {
         </section></div>}
       </div>
     </div>
+    </>
   );
 }

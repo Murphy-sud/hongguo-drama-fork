@@ -9,7 +9,7 @@
  *   4. 下载管理：进度推送、暂停/取消、重试、删除、打开所在文件夹
  *   5. 设置：下载目录、命名规则、并发数（JSON 文件持久化）
  */
-const { app, BrowserWindow, BaseWindow, View, WebContentsView, globalShortcut, ipcMain: rawIpcMain, dialog, shell, session, protocol, Menu, Notification, screen, safeStorage, Tray, nativeImage, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, BaseWindow, View, WebContentsView, globalShortcut, ipcMain: rawIpcMain, dialog, shell, session, protocol, net, Menu, Notification, screen, safeStorage, Tray, nativeImage, powerSaveBlocker } = require('electron');
 const path = require('path');
 const IS_PREVIEW = require('./package.json').name === 'hongguo-experience-preview';
 if (IS_PREVIEW) {
@@ -121,6 +121,7 @@ const mediaAccess = require('./src/native/media-access').createMediaAccess(proce
 const rendererSecurity = require('./src/native/renderer-security').createRendererSecurity(
   path.join(__dirname, 'dist-react', 'index.html'), process.env.VITE_DEV_SERVER_URL);
 const attachFloatingPlayerWindow = require('./src/native/floating-player-window');
+const { DOUYIN_PARTITION, createDouyinController } = require('./src/native/douyin-web');
 const APP_VERSION = app.getVersion() || '1.0.0';
 
 for (const level of ['log', 'warn', 'error']) {
@@ -141,6 +142,7 @@ const castFileRefs = new Map();
 const localFileReaders = new Map();
 let castBusy = false;
 let mainWindow = null;
+let douyinController = null;
 let appUpdateInstaller = null;
 let appUpdater = null;
 let updateDownloadGeneration = 0;
@@ -165,6 +167,20 @@ store.setErrorHandler?.(payload => {
   storageError = payload;
   sendToRenderer('storage-error', payload);
 });
+
+ipcMain.handle('douyin-get-state', () => douyinController?.getState?.() || {
+  available: false, visible: false, bounds: { x: 0, y: 0, width: 0, height: 0 },
+  url: '', title: '', loading: false, ready: false, error: '', scriptEnabled: true, menuCommands: [],
+});
+ipcMain.handle('douyin-set-bounds', (_event, bounds) => (
+  douyinController ? douyinController.setBounds(bounds) : { success: false, error: '内嵌网页未初始化' }
+));
+ipcMain.handle('douyin-set-visible', (_event, visible) => (
+  douyinController ? douyinController.setVisible(visible === true) : { success: false, visible: false, error: '内嵌网页未初始化' }
+));
+ipcMain.handle('douyin-command', (_event, action, payload) => (
+  douyinController ? douyinController.command(action, payload) : { success: false, error: '内嵌网页未初始化' }
+));
 
 // ===== 视频解码兼容性 =====
 // 平台视频是 HEVC(bytevc1)，Chromium 在 Windows 上只能靠硬件解码 HEVC。
@@ -382,9 +398,16 @@ const publicProxyError = proxyConfig.publicError;
 const validateProxyDraft = proxyConfig.validateDraft;
 let accountController = null;
 let siteAuthManager = null;
+function douyinWebSession() {
+  try {
+    return session.fromPartition(DOUYIN_PARTITION);
+  } catch (_) {
+    return null;
+  }
+}
 const proxyManager = createProxyManager({
   config: proxyConfig,
-  getSessions: () => [session.defaultSession, appUpdater?.netSession, accountController?.peekWebSession()],
+  getSessions: () => [session.defaultSession, appUpdater?.netSession, accountController?.peekWebSession(), douyinWebSession()],
   log: message => console.log(message),
   schedule: (...args) => setTimeout(...args),
   cancel: timer => clearTimeout(timer),
@@ -7836,6 +7859,8 @@ app.on('will-quit', () => {
   clearGroupMovies();
   bossKey.dispose();
   desktopUx.dispose();
+  try { douyinController?.dispose?.(); } catch (_) {}
+  douyinController = null;
 });
 function syncMainWindowScale() {
   if (!mainWindow || mainWindow.isDestroyed()) return;
@@ -7984,9 +8009,33 @@ function createWindow() {
   mainWindow.on('enter-full-screen', syncMainWindowScale);
   mainWindow.on('leave-full-screen', syncMainWindowScale);
   mainWindow.webContents.on('did-finish-load', syncMainWindowScale);
+  mainWindow.webContents.on('did-start-navigation', (_event, _url, isInPlace, isMainFrame) => {
+    if (isMainFrame && !isInPlace) douyinController?.setVisible?.(false);
+  });
   mainWindow.webContents.on('zoom-changed', (_event, direction) => changeMainWindowZoom(direction));
   syncMainWindowScale();
   rendererSecurity.protectWindow(mainWindow);
+  try {
+    douyinController?.dispose?.();
+    douyinController = createDouyinController({
+      WebContentsView,
+      rawIpcMain,
+      app,
+      shell,
+      net,
+      Menu,
+      dialog,
+      getMainWindow: () => mainWindow,
+      getDownloadRoot: () => {
+        const settings = getCurrentSettings();
+        const root = String(settings?.root || '').trim();
+        return root || app.getPath('downloads');
+      },
+    });
+  } catch (error) {
+    console.warn('[DouyinWeb] 初始化失败:', safeErrorText(error?.message || ''));
+    douyinController = null;
+  }
   attachFloatingPlayerWindow(mainWindow, {
     BrowserWindow,
     isTrustedUrl: rendererSecurity.isTrustedUrl,
@@ -8028,6 +8077,8 @@ function createWindow() {
     mediaAccess.clear();
     clearOnlineCache();
     for (const job of compatPreparing.values()) { job.cancelled = true; job.controller.abort(); }
+    try { douyinController?.dispose?.(); } catch (_) {}
+    douyinController = null;
     mainWindow = null;
   });
 }

@@ -14,6 +14,7 @@ export const SIDEBAR_MODULE_ITEMS = [
   { id: 'manager', label: '下载管理', group: 'main' },
   { id: 'account', label: '红果账号', group: 'main' },
   { id: 'diagnostics', label: '播放诊断', group: 'main' },
+  { id: 'douyin', label: '抖音网页', group: 'main' },
   { id: 'collapse', label: '收起菜单', group: 'tools' },
   { id: 'playback-settings', label: '播放设置', group: 'tools' },
   { id: 'theme', label: '视觉风格', group: 'tools' },

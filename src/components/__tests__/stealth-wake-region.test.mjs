@@ -33,6 +33,7 @@ function mount(file, props, api, app = false) {
       if (id.endsWith('.css')) return {};
       if (id === './stealthWakeRegion.mjs') return model;
       if (app && id === './theme') return { initializeTheme() {} };
+      if (app && id === './themeBackground') return { getAppearanceBackground: () => ({ image: '', overlayTransparency: 55 }), initializeAppearanceBackground() {}, APPEARANCE_BACKGROUND_EVENT: 'hongguo-appearance-background-changed' };
       if (app && id === './sidebarModules.mjs') return { SIDEBAR_VISIBILITY_EVENT: 'hongguo-sidebar-visibility-changed', readHiddenSidebarItems: () => new Set(), resolveInitialPage: () => 'browse' };
       if (app && id === './components/useStealthWindow') return () => ({ stealthMode: true, toggleStealth() {}, stealthError: '' });
       if (app && id === './components/icons') return Object.fromEntries(['Film', 'Download', 'Settings', 'Play', 'Home', 'Search', 'Clock', 'User'].map(name => [name, name]));

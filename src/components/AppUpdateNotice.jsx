@@ -58,7 +58,7 @@ export default function AppUpdateNotice({ currentVersion, onStatusChange } = {})
         setRelease(result.release || null);
         if (result.release) {
           if (closure !== closedAt.current) dismissed.current.add(result.release.version);
-          else if (!dismissed.current.has(result.release.version)) setVisible(true);
+          else if (manual && !dismissed.current.has(result.release.version)) setVisible(true);
         }
       } catch {
         if (active && request === generation) { setRelease(null); setError('检查更新失败，请确认网络连接后重试。'); }

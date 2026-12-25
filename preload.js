@@ -459,5 +459,16 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on('download-queue-changed', listener);
     return () => ipcRenderer.removeListener('download-queue-changed', listener);
   },
+
+  // 内嵌抖音网页
+  douyinGetState: () => ipcRenderer.invoke('douyin-get-state'),
+  douyinSetBounds: bounds => ipcRenderer.invoke('douyin-set-bounds', bounds),
+  douyinSetVisible: visible => ipcRenderer.invoke('douyin-set-visible', visible),
+  douyinCommand: (action, payload) => ipcRenderer.invoke('douyin-command', action, payload),
+  onDouyinState: cb => {
+    const listener = (_e, state) => cb(state);
+    ipcRenderer.on('douyin-state', listener);
+    return () => ipcRenderer.removeListener('douyin-state', listener);
+  },
 });
 

@@ -47,10 +47,18 @@ function mount(api = {}, component = 'AppUpdateNotice', props = {}) {
 (async () => {
   let passed = 0, failed = 0;
   const test = async (name, fn) => { try { await fn(); passed++; } catch (e) { failed++; console.error(`FAIL ${name}: ${e.message}`); } };
+  await test('background check updates status without opening the update card', async () => {
+    let status;
+    const ui = mount({}, 'AppUpdateNotice', { currentVersion: '10.1', onStatusChange: value => { status = value; } });
+    await ui.flush(); assert.equal(ui.text(), '', 'automatic check must not pop the update card');
+    assert.equal(status?.hasUpdate, true); assert.equal(status?.version, '9.0');
+    ui.emit('hongguo-check-app-update'); await ui.flush();
+    assert.ok(ui.button('下载更新'), 'manual entry opens the update card'); ui.unmount();
+  });
   await test('download progress, close/reopen, and explicit install', async () => {
     let downloads = 0, installs = 0, finish;
     const ui = mount({ downloadAppUpdate: () => { downloads++; return new Promise(r => { finish = r; }); }, installAppUpdate: async () => { installs++; return { success: true }; } });
-    await ui.flush(); assert.ok(ui.button('下载更新'), 'new version must offer in-app download');
+    await ui.flush(); ui.emit('hongguo-check-app-update'); await ui.flush(); assert.ok(ui.button('下载更新'), 'new version must offer in-app download');
     const click = ui.button('下载更新').props.onClick; const pending = click(); click(); await ui.flush(); assert.equal(downloads, 1);
     ui.emit('onAppUpdateState', { ...idle, status: 'downloading', version: '9.0', percent: 37.2 }); await ui.flush();
     assert.ok(ui.text().includes('37%')); assert.ok(ui.find(n => n.type === 'progress' && n.props.value === 37));
@@ -82,12 +90,13 @@ function mount(api = {}, component = 'AppUpdateNotice', props = {}) {
   await test('unsupported installation provides accurate manual fallback', async () => {
     let opened = 0;
     const ui = mount({ getAppUpdateState: async () => ({ ...idle, supported: false, reason: '便携版请手动安装新版' }), openAppUpdate: async () => { opened++; return { success: true }; } });
-    await ui.flush(); assert.ok(ui.text().includes('便携版请手动安装新版')); assert.equal(ui.button('下载更新'), undefined);
+    await ui.flush(); ui.emit('hongguo-check-app-update'); await ui.flush(); assert.ok(ui.text().includes('便携版请手动安装新版')); assert.equal(ui.button('下载更新'), undefined);
     await ui.button('前往 GitHub 下载').props.onClick(); assert.equal(opened, 1); ui.unmount();
   });
   await test('disable blocks late check and retained download/install callbacks', async () => {
     let calls = 0;
     const ui = mount({ downloadAppUpdate: async () => { calls++; return { success: true }; } }); await ui.flush();
+    ui.emit('hongguo-check-app-update'); await ui.flush();
     const click = ui.button('下载更新')?.props.onClick; assert.ok(click);
     ui.emit('onAppUpdatePreference', false); await ui.flush(); await click(); assert.equal(calls, 0); assert.equal(ui.text(), '');
     ui.emit('onAppUpdateState', { ...idle, status: 'downloaded', version: '9.0' }); await ui.flush(); assert.equal(ui.text(), ''); ui.unmount();
@@ -97,7 +106,7 @@ function mount(api = {}, component = 'AppUpdateNotice', props = {}) {
   await test('download errors retry and install refusal preserves install action', async () => {
     let attempts = 0;
     const ui = mount({ downloadAppUpdate: async () => { attempts++; return { success: false, error: '校验失败，请重试' }; }, installAppUpdate: async () => ({ success: false, error: '请等待下载任务完成' }) });
-    await ui.flush(); assert.ok(ui.button('下载更新')); await ui.button('下载更新').props.onClick(); await ui.flush(); assert.ok(ui.text().includes('校验失败'));
+    await ui.flush(); ui.emit('hongguo-check-app-update'); await ui.flush(); assert.ok(ui.button('下载更新')); await ui.button('下载更新').props.onClick(); await ui.flush(); assert.ok(ui.text().includes('校验失败'));
     await ui.button('下载更新').props.onClick(); assert.equal(attempts, 2);
     ui.emit('onAppUpdateState', { ...idle, status: 'downloaded', version: '9.0' }); await ui.flush(); await ui.button('重启并安装').props.onClick(); await ui.flush(); assert.ok(ui.text().includes('请等待下载任务完成')); assert.equal(!!ui.button('重启并安装').props.disabled, false); ui.unmount();
   });
@@ -107,7 +116,7 @@ function mount(api = {}, component = 'AppUpdateNotice', props = {}) {
     ui.emit('hongguo-check-app-update'); await ui.flush(); ui.button('关闭更新提醒').props.onClick(); resolve({ enabled: true, release }); await ui.flush(); assert.equal(ui.text(), ''); ui.unmount();
   });
   await test('StrictMode effect restart does not leave check pending forever', async () => {
-    const ui = mount(); ui.restartEffects(); await ui.flush(); assert.ok(ui.button('下载更新')); assert.equal(!!ui.button('下载更新').props.disabled, false); ui.unmount();
+    const ui = mount(); ui.restartEffects(); await ui.flush(); ui.emit('hongguo-check-app-update'); await ui.flush(); assert.ok(ui.button('下载更新')); assert.equal(!!ui.button('下载更新').props.disabled, false); ui.unmount();
   });
   await test('manual check joins initial request and still reports its failure', async () => {
     let resolve, checks = 0;
@@ -118,24 +127,25 @@ function mount(api = {}, component = 'AppUpdateNotice', props = {}) {
   await test('failed recheck clears stale release and can recover inside the notice', async () => {
     let result = { enabled: true, release }, checks = 0;
     const ui = mount({ checkAppUpdate: async () => { checks++; return result; } }); await ui.flush();
+    ui.emit('hongguo-check-app-update'); await ui.flush();
     assert.ok(ui.button('下载更新')); result = { enabled: true, release: null, error: '网络中断，版本信息已失效' };
     ui.emit('hongguo-check-app-update'); await ui.flush();
     assert.ok(ui.button('重新检查'), 'failed check with a previous release must expose retry');
     assert.equal(ui.button('下载更新'), undefined, 'invalidated release must not keep its download action');
     assert.ok(ui.button('GitHub 下载'), 'failed checks retain the fixed official release fallback');
     result = { enabled: true, release }; await ui.button('重新检查').props.onClick(); await ui.flush();
-    assert.equal(checks, 3); assert.ok(ui.button('下载更新')); assert.ok(!ui.text().includes('版本信息已失效')); ui.unmount();
+    assert.equal(checks, 4); assert.ok(ui.button('下载更新')); assert.ok(!ui.text().includes('版本信息已失效')); ui.unmount();
   });
   await test('failed download provides an explicit manual release fallback', async () => {
     let opened = 0;
     const ui = mount({ downloadAppUpdate: async () => ({ success: false, error: '更新下载校验失败' }), openAppUpdate: async () => { opened++; return { success: true }; } });
-    await ui.flush(); await ui.button('下载更新').props.onClick(); await ui.flush();
+    await ui.flush(); ui.emit('hongguo-check-app-update'); await ui.flush(); await ui.button('下载更新').props.onClick(); await ui.flush();
     assert.ok(ui.button('GitHub 下载')); await ui.button('GitHub 下载').props.onClick(); assert.equal(opened, 1); ui.unmount();
   });
   await test('manual download remains reachable while downloading and checking', async () => {
     let opened = 0, finish;
     const ui = mount({ downloadAppUpdate: () => new Promise(r => { finish = r; }), openAppUpdate: async () => { opened++; return { success: true }; } });
-    await ui.flush(); assert.ok(ui.button('GitHub 下载'));
+    await ui.flush(); ui.emit('hongguo-check-app-update'); await ui.flush(); assert.ok(ui.button('GitHub 下载'));
     const pending = ui.button('下载更新').props.onClick();
     for (const status of ['checking', 'downloading']) {
       ui.emit('onAppUpdateState', { ...idle, status, version: '9.0' }); await ui.flush();
@@ -147,7 +157,7 @@ function mount(api = {}, component = 'AppUpdateNotice', props = {}) {
   await test('cancel ignores old download response and allows retry', async () => {
     let cancelled = 0; const completions = [];
     const ui = mount({ downloadAppUpdate: () => new Promise(r => completions.push(r)), cancelAppUpdate: async () => { cancelled++; return { success: true, state: idle }; } });
-    await ui.flush(); const old = ui.button('下载更新').props.onClick();
+    await ui.flush(); ui.emit('hongguo-check-app-update'); await ui.flush(); const old = ui.button('下载更新').props.onClick();
     ui.emit('onAppUpdateState', { ...idle, status: 'checking', version: '9.0' }); await ui.flush();
     assert.ok(ui.button('取消下载')); await ui.button('取消下载').props.onClick(); await ui.flush();
     assert.equal(cancelled, 1); assert.equal(!!ui.button('下载更新').props.disabled, false);

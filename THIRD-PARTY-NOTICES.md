@@ -250,3 +250,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
+
+## 内嵌抖音网页与「抖音优化」油猴脚本
+
+应用内置 `src/native/userscripts/douyin-optimize/` 资源，在内嵌的抖音网页中运行第三方用户脚本「抖音优化」（作者 WhiteSevs，来源 https://github.com/WhiteSevs/TamperMonkeyScript ，master commit `0845c64ecfbc275443026b065b362d1b095f60cf`，脚本版本 `2026.12.23`，`@license GPL-3.0-only`）及其随附依赖库 Utils 2.15.4、DOMUtils 2.0.12、pops 4.2.11、Qmsg 1.7.4 与 CoverUMD 兼容占位（commit `86be74b83fca4fa47521cded28377b35e1d7d2ac`）。各文件原样打包，版权归原作者所有，遵循各自上游许可；详细清单见该目录 `README.txt`。内嵌页面提供「检查脚本」功能，在用户主动触发时经 GitHub Raw / jsDelivr / GitMirror 镜像并遵循应用内系统或手动本地代理，从上游仓库 master 分支获取新版 `抖音优化.user.js` 并保存到本机用户数据目录，脚本仍按原许可分发。

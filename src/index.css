@@ -37,6 +37,48 @@
   --shadow-sm: 0 2px 5px #00000020; --shadow-md: 0 8px 24px #00000030; --shadow-lg: 0 24px 64px #00000055;
 }
 
+:root { --app-backdrop-color: #faf9f7; }
+:root[data-theme="dark"] { --app-backdrop-color: #222220; }
+
+/* Custom visual-style background: image layer + theme overlay; surfaces become translucent. */
+.app-custom-background { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: var(--app-backdrop-color); }
+.app-custom-background-image { position: absolute; inset: 0; background-position: center; background-size: cover; background-repeat: no-repeat; }
+.app-custom-background-overlay { position: absolute; inset: 0; background: var(--app-backdrop-color); transition: opacity .15s ease; }
+:root[data-custom-background="true"] {
+  --bg: rgba(250, 249, 247, 0.72);
+  --bg-canvas: rgba(250, 249, 247, 0.68);
+  --bg-subtle: rgba(255, 255, 255, 0.68);
+  --sidebar-bg: rgba(240, 238, 235, 0.74);
+  --bg-sidebar: rgba(240, 238, 235, 0.74);
+  --card-bg: rgba(255, 255, 255, 0.72);
+  --bg-elevated: rgba(255, 255, 255, 0.8);
+  --bg-card: rgba(255, 255, 255, 0.72);
+  --bg-inset: rgba(240, 238, 235, 0.62);
+  --bg-hover: rgba(241, 239, 236, 0.78);
+  --bg-input: rgba(255, 255, 255, 0.84);
+  --border: rgba(200, 195, 189, 0.68);
+  --border-default: rgba(200, 195, 189, 0.68);
+  --border-muted: rgba(224, 220, 214, 0.55);
+  --border-strong: rgba(168, 162, 154, 0.8);
+}
+:root[data-theme="dark"][data-custom-background="true"] {
+  --bg: rgba(34, 34, 32, 0.62);
+  --bg-canvas: rgba(34, 34, 32, 0.55);
+  --bg-subtle: rgba(43, 43, 40, 0.66);
+  --sidebar-bg: rgba(41, 40, 38, 0.7);
+  --bg-sidebar: rgba(41, 40, 38, 0.7);
+  --card-bg: rgba(43, 43, 40, 0.7);
+  --bg-elevated: rgba(47, 47, 43, 0.78);
+  --bg-card: rgba(43, 43, 40, 0.7);
+  --bg-inset: rgba(53, 52, 47, 0.62);
+  --bg-hover: rgba(58, 56, 51, 0.78);
+  --bg-input: rgba(37, 37, 34, 0.8);
+  --border: rgba(70, 67, 61, 0.72);
+  --border-default: rgba(70, 67, 61, 0.72);
+  --border-muted: rgba(57, 56, 51, 0.58);
+  --border-strong: rgba(114, 108, 98, 0.82);
+}
+
 * { margin: 0; padding: 0; box-sizing: border-box; }
 html, body, #root { height: 100%; }
 body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif; background: var(--bg); color: var(--text); font-size: 13px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
@@ -52,8 +94,8 @@ input::placeholder { color: var(--text-tertiary); }
 ::-webkit-scrollbar { width: 8px; height: 8px; }
 ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border: 2px solid var(--bg); border-radius: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
-.app-layout { display: flex; height: 100vh; overflow: hidden; }
-.sidebar { width: 214px; background: var(--sidebar-bg); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; -webkit-user-select: none; user-select: none; transition: width .18s ease; }
+.app-layout { position: relative; z-index: 1; display: flex; height: 100vh; overflow: hidden; }
+.sidebar { position: relative; z-index: 2; width: 214px; background: var(--sidebar-bg); border-right: 1px solid var(--border); display: flex; flex-direction: column; flex-shrink: 0; -webkit-user-select: none; user-select: none; transition: width .18s ease; }
 .sidebar-window-drag { height: 24px; flex-shrink: 0; -webkit-app-region: drag; }
 .platform-mac .sidebar-window-drag { height: 58px; }
 .sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 13px 20px 30px; }
