@@ -177,6 +177,14 @@ git status --short
   - 支持取消下载。
   - 支持自定义更新文件下载位置并持久化到 `update_download_dir`，可恢复默认目录。
   - 支持下载完成后直接打开文件所在位置（`shell.showItemInFolder`）及打开下载的安装包。
+- 发布附件与覆盖更新（0.0.13）：
+  - 发行页只保留三个附件：NSIS 安装版、单文件便携版 EXE、目录便携版 ZIP；不再上传 `latest.yml`、`.blockmap`、`WINDOWS-SHA256SUMS.txt`、源码包等额外文件（GitHub 自动生成的 Source code 除外）。
+  - 更新包完整性使用 GitHub Release API 返回的资产 `digest`（`sha256:...`）校验，无需额外校验文件；下载与便携版自更新均优先使用校验清单，缺失时回退到资产摘要。
+  - 「检查更新」页面下载完成后新增「立即覆盖更新」按钮：
+    - 安装版：退出后以 `/S /currentuser /D=<当前安装目录>` 静默运行已下载的 setup 覆盖当前安装目录并重新启动。
+    - 单文件便携版：将下载的 EXE 暂存到当前目录并运行带备份回滚的替换脚本，覆盖当前程序后重启。
+    - 目录便携版：校验下载 ZIP 结构并解压，带备份回滚地覆盖当前目录（保留 `data/`）后重启。
+  - 新增模块 `src/native/windows-overwrite-updater.js` 与离线回归 `src/native/windows-overwrite-updater.test.cjs`。
 - 新增模块 `src/native/update-center.js`、离线回归 `src/native/update-center.test.cjs` 与页面组件 `src/components/UpdateCenter.jsx`、`src/components/UpdateCenter.css`。
 
 ### 3.10 界面截图索引（Windows 0.0.12）
@@ -203,6 +211,8 @@ git status --short
 - `src/native/douyin-login.test.cjs`
 - `src/native/update-center.js`
 - `src/native/update-center.test.cjs`
+- `src/native/windows-overwrite-updater.js`
+- `src/native/windows-overwrite-updater.test.cjs`
 - `src/native/userscripts/douyin-optimize/`（脚本、依赖库、README）
 - `src/components/DouyinWeb.jsx`
 - `src/components/DouyinWeb.css`

@@ -42,9 +42,11 @@ This fork currently publishes **Windows x64** builds only. Upstream macOS/Linux 
 
 - **GitHub Releases:** [Latest Release](https://github.com/Murphy-sud/hongguo-drama-fork/releases/latest)
 - Package types:
-  - Windows NSIS installer: `hongguo-drama-fork-0.0.12-win-x64-setup.exe`
-  - Single-file portable EXE: `hongguo-drama-fork-0.0.12-win-x64.exe`
-  - Unpacked portable ZIP: `hongguo-drama-fork-0.0.12-win-x64.zip`
+  - Windows NSIS installer: `hongguo-drama-fork-0.0.13-win-x64-setup.exe`
+  - Single-file portable EXE: `hongguo-drama-fork-0.0.13-win-x64.exe`
+  - Unpacked portable ZIP: `hongguo-drama-fork-0.0.13-win-x64.zip`
+
+In-app updates download the matching package from these three files and apply an overwrite update before restarting.
 
 The Windows executables are unsigned. If Microsoft Defender SmartScreen warns, choose **More info → Run anyway**.
 
@@ -85,7 +87,8 @@ The Windows executables are unsigned. If Microsoft Defender SmartScreen warns, c
   - Playback Diagnostics adds "Douyin Cookie Login"; AI diagnostics can re-apply the session via `douyin_cookielogin`
 - **Update center & domestic mirrors**
   - Dedicated "Check for Updates" page with speed tests for Huawei Cloud, Tsinghua TUNA, USTC, Alibaba Cloud and public GitHub mirrors
-  - Automatically selects the fastest working mirror, falls back to the next mirror on failure, shows live progress, verifies SHA-256 and supports a custom download folder
+  - Release pages publish only three Windows packages (NSIS installer, single-file portable EXE, portable directory ZIP); downloads verify GitHub asset SHA-256 digests and automatically fall back to the next mirror
+  - After downloading, "Update Now (Overwrite)" silently covers the current NSIS installation, or replaces the portable EXE / directory in place and restarts; custom download folder, live progress and manual installer launch remain available
 - **Application icon & sidebar**
   - The Murphy panda icon replaces the app icon and sidebar brand icon
   - Sidebar footer shows "关于作者Murphy" and the current version

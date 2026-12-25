@@ -178,12 +178,14 @@ function extractReleaseAssets(assets = []) {
     }
     if (!['setup', 'portable', 'zip'].includes(kind)) continue;
     if (usable.some(item => item.name === name)) continue;
+    const digestMatch = /^sha256:([a-f0-9]{64})$/i.exec(String(asset?.digest || '').trim());
     usable.push({
       name,
       size: Math.max(0, Number(asset.size) || 0),
       kind,
       url: String(asset.browser_download_url),
       checksumUrl: '',
+      digest: digestMatch ? digestMatch[1].toLowerCase() : '',
     });
   }
   for (const item of usable) item.checksumUrl = checksumUrl;
@@ -761,21 +763,30 @@ function createUpdateCenterService({
   }
 
   async function verifyChecksum(asset, hash, useProxy) {
-    if (!asset.checksumUrl) return { verified: false, warning: '' };
-    let checksumText = '';
-    try {
-      const res = await fetchText(asset.checksumUrl, {
-        useProxy,
-        headers: { 'User-Agent': USER_AGENT },
-        timeoutMs: 12000,
-        maxBytes: MAX_CHECKSUM_BYTES,
-      });
-      checksumText = res.text;
-    } catch (_) {
-      return { verified: false, warning: '未能获取 SHA-256 校验清单，已跳过校验' };
+    let expected = '';
+    let checksumWarning = '';
+    if (asset.checksumUrl) {
+      let checksumText = '';
+      try {
+        const res = await fetchText(asset.checksumUrl, {
+          useProxy,
+          headers: { 'User-Agent': USER_AGENT },
+          timeoutMs: 12000,
+          maxBytes: MAX_CHECKSUM_BYTES,
+        });
+        checksumText = res.text;
+      } catch (_) {
+        checksumWarning = '未能获取 SHA-256 校验清单，已跳过校验';
+      }
+      if (checksumText) expected = parseSha256ForAsset(checksumText, asset.name);
     }
-    const expected = parseSha256ForAsset(checksumText, asset.name);
-    if (!expected) return { verified: false, warning: '校验清单中未找到当前文件摘要，已跳过校验' };
+    if (!expected) {
+      const digest = String(asset.digest || '').toLowerCase();
+      if (/^[a-f0-9]{64}$/.test(digest)) expected = digest;
+    }
+    if (!expected) {
+      return { verified: false, warning: checksumWarning || '发布页未提供 SHA-256 摘要，已跳过校验' };
+    }
     if (expected !== hash) throw safeError('更新文件校验失败（SHA-256 不一致），已删除下载文件');
     return { verified: true, warning: '' };
   }

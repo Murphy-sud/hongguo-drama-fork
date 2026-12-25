@@ -2,7 +2,7 @@
  * IPC handlers for in-app update checking, downloading, cancellation, and installation.
  */
 const { DOWNLOAD_PAGE_URL } = require('./app-update');
-const { createUpdateCenterService } = require('./update-center');
+const { createUpdateCenterService, classifyAsset } = require('./update-center');
 function registerAppUpdateIpc({
   ipcMain,
   app,
@@ -353,6 +353,34 @@ function registerAppUpdateIpc({
   ipcMain.handle('update-center-open-file', async event => {
     if (!isTrustedUpdateCenterSender(event)) return { success: false, error: 'Window unavailable' };
     return getUpdateCenter().openFile();
+  });
+  ipcMain.handle('update-center-apply-update', async event => {
+    if (!isTrustedUpdateCenterSender(event)) return { success: false, error: 'Window unavailable' };
+    try {
+      if (IS_PREVIEW || !app.isPackaged) {
+        return { success: false, error: '开发或预览版本不支持应用内覆盖更新，请前往发布页手动下载。' };
+      }
+      const state = getUpdateCenter().getDownloadState();
+      if (state.status !== 'completed' || !state.filePath) {
+        return { success: false, error: '请先完成更新下载。' };
+      }
+      const { applyDownloadedWindowsUpdate } = require('./windows-overwrite-updater');
+      return await applyDownloadedWindowsUpdate({
+        filePath: state.filePath,
+        assetKind: classifyAsset(state.assetName || state.fileName || ''),
+        platform: proc.platform,
+        env: proc.env,
+        execPath: proc.execPath,
+        pid: proc.pid,
+        ppid: proc.ppid,
+        isPackaged: app.isPackaged,
+        isPreview: IS_PREVIEW,
+        installBlocker: getInstallBlocker,
+        quitApp: () => app.quit(),
+      });
+    } catch (error) {
+      return { success: false, error: String(error?.message || error || '覆盖更新失败，请重试或打开安装包手动安装。') };
+    }
   });
 
   return { appUpdateSupport, appUpdateState };

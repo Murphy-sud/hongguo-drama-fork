@@ -219,6 +219,7 @@ jobs:
       - name: Assemble Windows release assets
         shell: pwsh
         run: |
+          if (Test-Path dist/windows-release) { Remove-Item -LiteralPath dist/windows-release -Recurse -Force }
           New-Item -ItemType Directory -Force dist/windows-release | Out-Null
           $pkg = Get-Content package.json -Raw | ConvertFrom-Json
           $version = $pkg.version -replace '^(\d+\.\d+)\.0$', '$1'
@@ -257,12 +258,9 @@ jobs:
           Write-Output "PASS assembled unpacked portable directory ZIP: $portableZip"
 
           Copy-Item "dist/hongguo-drama-fork-$version-win-x64-setup.exe" dist/windows-release/
-          Copy-Item dist/latest.yml dist/windows-release/
-          Copy-Item dist/*.blockmap dist/windows-release/
-          Copy-Item media/*corresponding-source.tar.gz dist/windows-release/
-          git archive --format=zip --output="dist/windows-release/hongguo-drama-fork-$version-windows-source.zip" HEAD
-          git rev-parse HEAD | Set-Content -Encoding utf8 dist/windows-release/SOURCE-SHA.txt
-          Get-FileHash dist/windows-release/* -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $([IO.Path]::GetFileName($_.Path))" } | Set-Content -Encoding utf8 dist/windows-release/WINDOWS-SHA256SUMS.txt
+          $assembled = @(Get-ChildItem -LiteralPath 'dist/windows-release' -File)
+          if ($assembled.Count -ne 3) { throw "Expected exactly 3 Windows release assets (setup, portable EXE, portable ZIP), got $($assembled.Count)" }
+          Write-Output "PASS assembled 3 Windows release assets: $($assembled.Name -join ', ')"
       - uses: actions/upload-artifact@v4
         with:
           name: windows-release-candidate

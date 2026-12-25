@@ -367,6 +367,22 @@ export default function UpdateCenter({ active = false, currentVersion = '', onSt
     }
   };
 
+  const applyDownloadedUpdate = async () => {
+    if (busyAction === 'apply' || !completed) return;
+    setBusyAction('apply');
+    setError('');
+    setNotice('');
+    try {
+      const res = await api?.applyUpdateDownload?.();
+      if (!res?.success) throw new Error(res?.error || t('覆盖更新失败，请重试或打开安装包手动安装。'));
+      setNotice(t('正在退出并覆盖更新…'));
+    } catch (err) {
+      setError(String(err?.message || t('覆盖更新失败，请重试或打开安装包手动安装。')));
+    } finally {
+      setBusyAction('');
+    }
+  };
+
   const openReleasePage = async () => {
     if (!release?.pageUrl || !api?.openExternalUrl) return;
     try { await api.openExternalUrl(release.pageUrl); } catch (_) {}
@@ -575,11 +591,15 @@ export default function UpdateCenter({ active = false, currentVersion = '', onSt
                 </div>
                 {download.filePath && <small className="update-file-path" title={download.filePath}>{download.filePath}</small>}
                 {download.warning && <p className="settings-hint">{download.warning}</p>}
+                <p className="settings-hint">{t('下载完成后点击「立即覆盖更新」，将自动替换当前程序并重启。')}</p>
                 <div className="update-download-actions">
+                  <button type="button" className="btn btn-primary btn-sm" disabled={busyAction === 'apply' || busyAction === 'open'} onClick={applyDownloadedUpdate}>
+                    <Download size={14} />{t(busyAction === 'apply' ? '正在退出并覆盖更新…' : '立即覆盖更新')}
+                  </button>
                   <button type="button" className="btn btn-outline btn-sm" disabled={busyAction === 'open'} onClick={openLocation}>
                     <Folder size={14} />{t('打开下载文件所在位置')}
                   </button>
-                  <button type="button" className="btn btn-primary btn-sm" disabled={busyAction === 'open'} onClick={openDownloadedFile}>
+                  <button type="button" className="btn btn-outline btn-sm" disabled={busyAction === 'open'} onClick={openDownloadedFile}>
                     <ExternalLink size={14} />{t('打开安装包')}
                   </button>
                 </div>

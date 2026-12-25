@@ -40,9 +40,11 @@
 
 - **GitHub 发布页：** [最新 Release](https://github.com/Murphy-sud/hongguo-drama-fork/releases/latest)
 - 安装包类型：
-  - Windows NSIS 安装版：`hongguo-drama-fork-0.0.12-win-x64-setup.exe`
-  - 单文件便携版：`hongguo-drama-fork-0.0.12-win-x64.exe`
-  - 目录直跑便携 ZIP：`hongguo-drama-fork-0.0.12-win-x64.zip`
+  - Windows NSIS 安装版：`hongguo-drama-fork-0.0.13-win-x64-setup.exe`
+  - 单文件便携版：`hongguo-drama-fork-0.0.13-win-x64.exe`
+  - 目录直跑便携 ZIP：`hongguo-drama-fork-0.0.13-win-x64.zip`
+
+应用内更新只需从这三个文件中下载与当前运行方式匹配的安装包，下载完成后点击「立即覆盖更新」即可覆盖当前程序并重启。
 
 Windows 可执行文件未签名；如遇 Microsoft Defender SmartScreen 提示，选择 **「更多信息」→「仍要运行」** 即可。
 
@@ -84,7 +86,8 @@ Windows 可执行文件未签名；如遇 Microsoft Defender SmartScreen 提示�
   - 播放诊断新增「抖音 Cookie 登录」，AI 诊断可通过 `douyin_cookielogin` 重新应用登录态
 - **检查更新页面与国内镜像源**
   - 独立「检查更新」页，支持华为云、清华 TUNA、中科大 USTC、阿里云与公共 GitHub 加速镜像测速
-  - 按测速结果自动勾选最快镜像，失败自动切换，实时进度与 SHA-256 校验，支持自定义下载位置
+  - 发布页仅保留 NSIS 安装版、单文件便携版、目录便携版 ZIP 三个附件；按测速结果自动勾选最快镜像，失败自动切换，使用 GitHub 资产 SHA-256 摘要校验
+  - 下载完成后可直接点击「立即覆盖更新」：安装版静默覆盖安装，便携版与目录版自动替换当前程序并重启；同时保留自定义下载位置、实时进度与手动打开安装包
 - **程序图标与侧边栏**
   - 使用 Murphy 熊猫图标替换程序图标与侧边栏品牌图标
   - 侧边栏底部显示「关于作者Murphy」与当前版本

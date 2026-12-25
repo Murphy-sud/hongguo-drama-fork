@@ -193,7 +193,7 @@ function mount(api = {}, component = 'UpdateCenter', props = {}) {
   });
 
   await test('checkboxes, proxy toggle, download progress, cancel and open location/file work', async () => {
-    const starts = [], cancels = [], openedLocation = [], openedFiles = [];
+    const starts = [], cancels = [], openedLocation = [], openedFiles = [], applied = [];
     let speedCalls = [];
     const api = {
       updateCenterSpeedTest: async options => {
@@ -214,6 +214,7 @@ function mount(api = {}, component = 'UpdateCenter', props = {}) {
       cancelUpdateDownload: async () => { cancels.push(1); return { success: true, state: { ...IDLE_DOWNLOAD, status: 'cancelled', error: '下载已取消' } }; },
       openUpdateDownloadLocation: async () => { openedLocation.push(1); return { success: true }; },
       openUpdateDownloadFile: async () => { openedFiles.push(1); return { success: true }; },
+      applyUpdateDownload: async () => { applied.push(1); return { success: true }; },
     };
     const ui = mount(api, 'UpdateCenter', { active: true, currentVersion: '0.0.9' });
     await ui.flush();
@@ -258,6 +259,10 @@ function mount(api = {}, component = 'UpdateCenter', props = {}) {
     await ui.flush();
     assert.ok(ui.text().includes('下载完成'));
     assert.ok(ui.text().includes('SHA-256 校验通过'));
+    await ui.button('立即覆盖更新').props.onClick();
+    await ui.flush();
+    assert.equal(applied.length, 1);
+    assert.ok(ui.text().includes('正在退出并覆盖更新'));
     await ui.button('打开下载文件所在位置').props.onClick();
     await ui.button('打开安装包').props.onClick();
     assert.equal(openedLocation.length >= 1, true);

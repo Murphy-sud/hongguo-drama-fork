@@ -1069,34 +1069,40 @@ function createWinPortableUpdater({
           throw safeError('新版信息已变化，请重新检查更新。');
         }
         const { asset: selectedAsset, checksumAsset } = selectPortableAsset(releaseData?.assets, target.mode);
-        if (!selectedAsset || !checksumAsset) {
+        if (!selectedAsset) {
           throw safeError(target.mode === 'dir'
-            ? '发布页未找到对应的 Windows 便携版 ZIP 或校验文件，请前往发布页手动下载。'
-            : '发布页未找到对应的 Windows 便携版或校验文件，请前往发布页手动下载。');
+            ? '发布页未找到对应的 Windows 便携版 ZIP，请前往发布页手动下载。'
+            : '发布页未找到对应的 Windows 便携版，请前往发布页手动下载。');
         }
         let checksumText = '';
-        if (activeFetch) {
-          const checksumRes = await fetchWithRedirects(activeFetch, checksumAsset.browser_download_url, {
-            headers: { 'User-Agent': 'Hongguo-Drama-Portable-Updater' },
-            signal: controller.signal,
-            timeoutMs: 15000,
-          });
-          checksumText = await checksumRes.text();
-        } else {
-          const checksumRes = await axios.get(checksumAsset.browser_download_url, {
-            timeout: 15000,
-            maxRedirects: 5,
-            beforeRedirect: assertAllowedRedirect,
-            responseType: 'text',
-            signal: controller.signal,
-            headers: { 'User-Agent': 'Hongguo-Drama-Portable-Updater' },
-          });
-          checksumText = checksumRes?.data;
+        if (checksumAsset) {
+          if (activeFetch) {
+            const checksumRes = await fetchWithRedirects(activeFetch, checksumAsset.browser_download_url, {
+              headers: { 'User-Agent': 'Hongguo-Drama-Portable-Updater' },
+              signal: controller.signal,
+              timeoutMs: 15000,
+            });
+            checksumText = await checksumRes.text();
+          } else {
+            const checksumRes = await axios.get(checksumAsset.browser_download_url, {
+              timeout: 15000,
+              maxRedirects: 5,
+              beforeRedirect: assertAllowedRedirect,
+              responseType: 'text',
+              signal: controller.signal,
+              headers: { 'User-Agent': 'Hongguo-Drama-Portable-Updater' },
+            });
+            checksumText = checksumRes?.data;
+          }
         }
         if (request !== generation || !isEnabled()) return fail('更新已取消。');
-        const expectedHash = parseSha256ForAsset(checksumText, selectedAsset.name);
+        let expectedHash = checksumText ? parseSha256ForAsset(checksumText, selectedAsset.name) : '';
         if (!expectedHash) {
-          throw safeError('未在校验清单中找到便携版摘要，已取消下载。');
+          const digestMatch = /^sha256:([a-f0-9]{64})$/i.exec(String(selectedAsset.digest || '').trim());
+          if (digestMatch) expectedHash = digestMatch[1].toLowerCase();
+        }
+        if (!expectedHash) {
+          throw safeError('发布页未提供便携版 SHA-256 摘要，已取消下载，请前往发布页手动更新。');
         }
 
         const writeDir = target.fsDir;
@@ -1436,6 +1442,8 @@ module.exports = {
   resolvePortableExePath,
   resolvePortableDirTarget,
   resolvePortableUpdateTarget,
+  resolveWindowsPowerShell,
+  resolveWindowsCmd,
   selectPortableAsset,
   parseSha256ForAsset,
   hasPeHeader,

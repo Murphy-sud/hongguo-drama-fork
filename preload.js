@@ -149,6 +149,7 @@ contextBridge.exposeInMainWorld('electronAPI', {
   resetUpdateDownloadDir: () => ipcRenderer.invoke('update-center-reset-dir'),
   openUpdateDownloadLocation: () => ipcRenderer.invoke('update-center-open-location'),
   openUpdateDownloadFile: () => ipcRenderer.invoke('update-center-open-file'),
+  applyUpdateDownload: () => ipcRenderer.invoke('update-center-apply-update'),
   onUpdateDownloadProgress: cb => {
     const listener = (_event, state) => cb(state);
     ipcRenderer.on('update-download-progress', listener);

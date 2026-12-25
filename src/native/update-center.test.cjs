@@ -321,3 +321,39 @@ test('update center rejects checksum mismatch, removes partial file and reports 
     fs.rmSync(harness.root, { recursive: true, force: true });
   }
 });
+
+test('update center verifies downloads with the release asset digest when no checksum file is uploaded', async () => {
+  const harness = createHarness();
+  const name = 'hongguo-drama-fork-0.0.11-win-x64-setup.exe';
+  const url = `https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v0.0.11/${name}`;
+  const release = {
+    tag_name: 'v0.0.11',
+    published_at: '2026-12-26T00:00:00Z',
+    body: '',
+    assets: [{ name, size: FILE_CONTENT.length, browser_download_url: url, digest: `sha256:${FILE_HASH}` }],
+  };
+  const extracted = extractReleaseAssets(release.assets);
+  assert.equal(extracted.checksumUrl, '');
+  assert.equal(extracted.usable[0].digest, FILE_HASH);
+  const service = harness.create({
+    getSessionFetch: () => async (requestUrl, options = {}) => {
+      if (requestUrl === 'https://api.github.com/repos/Murphy-sud/hongguo-drama-fork/releases/latest') {
+        return webText(JSON.stringify(release), { url: requestUrl, headers: { 'content-type': 'application/json' } });
+      }
+      if (requestUrl === url) return webBuffer(FILE_CONTENT, { url: requestUrl, status: options.headers?.Range ? 206 : 200 });
+      return webText('not found', { status: 404, url: requestUrl });
+    },
+  });
+  try {
+    const state = await service.getState({ useProxy: true });
+    assert.equal(state.release.version, '0.0.11');
+    const started = await service.startDownload({ version: '0.0.11', assetName: name, mirrorIds: ['github'], useProxy: true });
+    assert.equal(started.success, true);
+    const finished = await service.waitForDownload();
+    assert.equal(finished.success, true);
+    assert.equal(finished.state.sha256Verified, true);
+    assert.equal(fs.existsSync(finished.state.filePath), true);
+  } finally {
+    fs.rmSync(harness.root, { recursive: true, force: true });
+  }
+});
