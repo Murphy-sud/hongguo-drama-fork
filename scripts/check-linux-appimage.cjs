@@ -38,7 +38,7 @@ function safeDownloadFailure(value) {
     result.execution = emulated ? 'Linux x64 under QEMU on ARM host' : 'Linux x64';
     const folder = path.join(temp, 'squashfs-root');
     const launcher = fs.readFileSync(path.join(folder, 'AppRun'), 'utf8');
-    assert.match(launcher, /exec "\$APPDIR\/murphy-drama" "\$@"/);
+    assert.match(launcher, /exec "\$APPDIR\/hongguo-drama-fork" "\$@"/);
     assert.doesNotMatch(launcher, /NO_SANDBOX|NO_SANDBOX=\(/);
     const desktop = fs.readdirSync(folder).find(name => name.endsWith('.desktop'));
     assert.doesNotMatch(fs.readFileSync(path.join(folder, desktop), 'utf8'), /^Exec=.*--no-sandbox/m);

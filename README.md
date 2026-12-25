@@ -1,19 +1,20 @@
 <p align="center">
-  <img src="build/icon.png" alt="Murphy Drama Desktop Icon" width="104" height="104">
+  <img src="build/icon.png" alt="Hongguo Drama Fork Desktop Icon" width="104" height="104">
 </p>
 
-<h1 align="center">Murphy Drama · Desktop</h1>
+<h1 align="center">Hongguo Drama Fork · Desktop</h1>
+<p align="center"><code>hongguo-drama-fork</code> · App display name: Murphy Drama / Murphy短剧</p>
 
 <p align="center">
   <strong>Windows desktop client for short-drama discovery, playback, downloading, merging, Douyin web and visual customization.</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Murphy-sud/murphy-drama/releases/latest"><img alt="GitHub Release Assets" src="docs/assets/btn-download-github-en.svg" height="54"></a>
+  <a href="https://github.com/Murphy-sud/hongguo-drama-fork/releases/latest"><img alt="GitHub Release Assets" src="docs/assets/btn-download-github-en.svg" height="54"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Murphy-sud/murphy-drama/releases/latest"><img alt="Latest Release" src="https://img.shields.io/github/v/release/Murphy-sud/murphy-drama?style=flat-square&color=c8383d"></a>
+  <a href="https://github.com/Murphy-sud/hongguo-drama-fork/releases/latest"><img alt="Latest Release" src="https://img.shields.io/github/v/release/Murphy-sud/hongguo-drama-fork?style=flat-square&color=c8383d"></a>
   <img alt="Platforms: Windows x64" src="https://img.shields.io/badge/platform-Windows_x64-4b5563?style=flat-square">
   <img alt="Fork of Hongguo Drama" src="https://img.shields.io/badge/fork-hongguo--drama-55746b?style=flat-square">
   <a href="LICENSE"><img alt="GPL-3.0 License" src="https://img.shields.io/badge/license-GPL--3.0-555555?style=flat-square"></a>
@@ -25,7 +26,7 @@
 
 > **Original project & author / 原项目出处与作者**
 >
-> **Murphy Drama（Murphy短剧）** is a modified fork maintained by **Murphy** ([@Murphy-sud](https://github.com/Murphy-sud)).
+> **Hongguo Drama Fork（hongguo-drama-fork / Murphy短剧 / Murphy Drama）** is a modified fork maintained by **Murphy** ([@Murphy-sud](https://github.com/Murphy-sud)).
 > It is based on the original project **[jackotom/hongguo-drama](https://github.com/jackotom/hongguo-drama)** by **[@jackotom](https://github.com/jackotom)** (baseline v10.4.3), which in turn builds on
 > **[327044572/hongguo-downloader](https://github.com/327044572/hongguo-downloader)** and **[zhenyong97/hongguo-downloader](https://github.com/zhenyong97/hongguo-downloader)**.
 > Danmaku implementation references **[dawei233/hongguo-drama](https://github.com/dawei233/hongguo-drama)** (GPL-3.0).
@@ -37,10 +38,10 @@
 
 This fork currently publishes **Windows x64** builds only. Upstream macOS/Linux source remains in the repository for reference and compatibility, but is not part of this fork's release artifacts.
 
-- **GitHub Releases:** [Latest Release](https://github.com/Murphy-sud/murphy-drama/releases/latest)
+- **GitHub Releases:** [Latest Release](https://github.com/Murphy-sud/hongguo-drama-fork/releases/latest)
 - Package types:
-  - Windows NSIS installer: `murphy-drama-0.0.3-win-x64-setup.exe`
-  - Single-file portable EXE: `Murphy短剧-0.0.3-便携版.exe`
+  - Windows NSIS installer: `hongguo-drama-fork-0.0.4-win-x64-setup.exe`
+  - Single-file portable EXE: `Murphy短剧-0.0.4-便携版.exe`
   - Unpacked portable ZIP
 
 The Windows executables are unsigned. If Microsoft Defender SmartScreen warns, choose **More info → Run anyway**.
@@ -116,7 +117,7 @@ node scripts/check-renderer-security.cjs
 
 ## Attribution & License
 
-- Current fork: [Murphy-sud/murphy-drama](https://github.com/Murphy-sud/murphy-drama), maintained by Murphy
+- Current fork: [Murphy-sud/hongguo-drama-fork](https://github.com/Murphy-sud/hongguo-drama-fork), maintained by Murphy
 - Original project: [jackotom/hongguo-drama](https://github.com/jackotom/hongguo-drama), author [@jackotom](https://github.com/jackotom)
 - Earliest upstream: [327044572/hongguo-downloader](https://github.com/327044572/hongguo-downloader)
 - Direct Mac-port ancestor: [zhenyong97/hongguo-downloader](https://github.com/zhenyong97/hongguo-downloader)

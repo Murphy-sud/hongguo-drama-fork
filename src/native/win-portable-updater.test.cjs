@@ -74,18 +74,18 @@ test('resolvePortableExePath only accepts win32 .exe paths', () => {
 
 test('selectPortableAsset picks release win-x64.exe or Chinese portable exe and SHA256SUMS.txt', () => {
   const assets = [
-    { name: 'hongguo-downloader-10.0.2-win-x64-setup.exe', browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.0.2/hongguo-downloader-10.0.2-win-x64-setup.exe' },
-    { name: '红果短剧-10.0.2-便携版.exe', browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.0.2/%E7%BA%A2%E6%9E%9C%E7%9F%AD%E5%89%A7-10.0.2-%E4%BE%BF%E6%90%BA%E7%89%88.exe', size: 100 },
-    { name: 'SHA256SUMS.txt', browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.0.2/SHA256SUMS.txt' },
+    { name: 'hongguo-downloader-10.0.2-win-x64-setup.exe', browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.0.2/hongguo-downloader-10.0.2-win-x64-setup.exe' },
+    { name: '红果短剧-10.0.2-便携版.exe', browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.0.2/%E7%BA%A2%E6%9E%9C%E7%9F%AD%E5%89%A7-10.0.2-%E4%BE%BF%E6%90%BA%E7%89%88.exe', size: 100 },
+    { name: 'SHA256SUMS.txt', browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.0.2/SHA256SUMS.txt' },
   ];
   const { exeAsset, checksumAsset } = selectPortableAsset(assets);
   assert.equal(exeAsset?.name, '红果短剧-10.0.2-便携版.exe');
   assert.equal(checksumAsset?.name, 'SHA256SUMS.txt');
 
   const releaseAssets = [
-    { name: 'hongguo-downloader-10.0.2-win-x64-setup.exe', browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.0.2/hongguo-downloader-10.0.2-win-x64-setup.exe' },
-    { name: 'hongguo-downloader-10.0.2-win-x64.exe', browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.0.2/hongguo-downloader-10.0.2-win-x64.exe', size: 100 },
-    { name: 'SHA256SUMS.txt', browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.0.2/SHA256SUMS.txt' },
+    { name: 'hongguo-downloader-10.0.2-win-x64-setup.exe', browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.0.2/hongguo-downloader-10.0.2-win-x64-setup.exe' },
+    { name: 'hongguo-downloader-10.0.2-win-x64.exe', browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.0.2/hongguo-downloader-10.0.2-win-x64.exe', size: 100 },
+    { name: 'SHA256SUMS.txt', browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.0.2/SHA256SUMS.txt' },
   ];
   const picked = selectPortableAsset(releaseAssets);
   assert.equal(picked.exeAsset?.name, 'hongguo-downloader-10.0.2-win-x64.exe');
@@ -122,11 +122,11 @@ test('createWinPortableUpdater downloads, verifies SHA-256 + PE header, and spaw
                 {
                   name: '红果短剧-10.0.2-便携版.exe',
                   size: payload.length,
-                  browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.0.2/portable.exe',
+                  browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.0.2/portable.exe',
                 },
                 {
                   name: 'SHA256SUMS.txt',
-                  browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.0.2/SHA256SUMS.txt',
+                  browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.0.2/SHA256SUMS.txt',
                 },
               ],
             },
@@ -208,8 +208,8 @@ test('createWinPortableUpdater falls back to cmd.exe helper when PowerShell fail
               draft: false,
               prerelease: false,
               assets: [
-                { name: '红果短剧-10.0.2-便携版.exe', size: payload.length, browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.0.2/portable.exe' },
-                { name: 'SHA256SUMS.txt', browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.0.2/SHA256SUMS.txt' },
+                { name: '红果短剧-10.0.2-便携版.exe', size: payload.length, browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.0.2/portable.exe' },
+                { name: 'SHA256SUMS.txt', browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.0.2/SHA256SUMS.txt' },
               ],
             },
           };
@@ -290,8 +290,8 @@ test('createWinPortableUpdater uses sessionFetch (system proxy path), follows tr
           text: async () => JSON.stringify({
             tag_name: 'v10.0.6',
             assets: [
-              { name: '红果短剧-10.0.6-便携版-win-x64.exe', size: newBytes.length, browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.0.6/portable.exe' },
-              { name: 'SHA256SUMS.txt', browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.0.6/SHA256SUMS.txt' },
+              { name: '红果短剧-10.0.6-便携版-win-x64.exe', size: newBytes.length, browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.0.6/portable.exe' },
+              { name: 'SHA256SUMS.txt', browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.0.6/SHA256SUMS.txt' },
             ],
           }),
         };
@@ -436,11 +436,11 @@ test('resolvePortableDirTarget & resolvePortableUpdateTarget distinguish exe, di
 
 test('selectPortableAsset(assets, "dir") picks win-x64.zip and ignores mac/source zips', () => {
   const assets = [
-    { name: 'hongguo-downloader-10.2.7-mac-arm64.zip', browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.2.7/mac-arm64.zip' },
-    { name: 'hongguo-downloader-10.2.7-windows-source.zip', browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.2.7/windows-source.zip' },
-    { name: 'hongguo-downloader-10.2.7-win-x64.exe', browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.2.7/win-x64.exe' },
-    { name: 'hongguo-downloader-10.2.7-win-x64.zip', browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.2.7/win-x64.zip', size: 1234 },
-    { name: 'SHA256SUMS.txt', browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.2.7/SHA256SUMS.txt' },
+    { name: 'hongguo-downloader-10.2.7-mac-arm64.zip', browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.2.7/mac-arm64.zip' },
+    { name: 'hongguo-downloader-10.2.7-windows-source.zip', browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.2.7/windows-source.zip' },
+    { name: 'hongguo-downloader-10.2.7-win-x64.exe', browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.2.7/win-x64.exe' },
+    { name: 'hongguo-downloader-10.2.7-win-x64.zip', browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.2.7/win-x64.zip', size: 1234 },
+    { name: 'SHA256SUMS.txt', browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.2.7/SHA256SUMS.txt' },
   ];
   const picked = selectPortableAsset(assets, 'dir');
   assert.equal(picked.asset?.name, 'hongguo-downloader-10.2.7-win-x64.zip');
@@ -567,9 +567,9 @@ test('createWinPortableUpdater directory mode downloads win-x64.zip, verifies st
               draft: false,
               prerelease: false,
               assets: [
-                { name: 'hongguo-downloader-10.2.7-win-x64.exe', size: 100, browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.2.7/win.exe' },
-                { name: 'hongguo-downloader-10.2.7-win-x64.zip', size: zipBytes.length, browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.2.7/win.zip' },
-                { name: 'SHA256SUMS.txt', browser_download_url: 'https://github.com/Murphy-sud/murphy-drama/releases/download/v10.2.7/SHA256SUMS.txt' },
+                { name: 'hongguo-downloader-10.2.7-win-x64.exe', size: 100, browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.2.7/win.exe' },
+                { name: 'hongguo-downloader-10.2.7-win-x64.zip', size: zipBytes.length, browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.2.7/win.zip' },
+                { name: 'SHA256SUMS.txt', browser_download_url: 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/download/v10.2.7/SHA256SUMS.txt' },
               ],
             },
           };

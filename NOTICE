@@ -2,9 +2,9 @@
 NOTICE —— 来源与修改说明
 =========================
 
-本分支名称：Murphy短剧 / Murphy Drama
+本分支名称：hongguo-drama-fork（应用显示名：Murphy短剧 / Murphy Drama）
 当前维护者：Murphy（https://github.com/Murphy-sud）
-当前仓库：https://github.com/Murphy-sud/murphy-drama
+当前仓库：https://github.com/Murphy-sud/hongguo-drama-fork
 当前发行范围：Windows x64（源码保留上游跨平台代码，但本分支仅发布 Windows 版本）
 
 本分支基于原项目 jackotom/hongguo-drama（作者 jackotom，基线 v10.4.3）修改：
@@ -17,9 +17,9 @@ https://github.com/jackotom/hongguo-drama
 - 社区贡献与反馈：见 CONTRIBUTORS.md
 - 第三方组件与油猴脚本：见 THIRD-PARTY-NOTICES.md
 
-正式发行：0.0.3（本分支离线定制版，基于上游基线 10.4.3）；上游历史发行与验收边界见 docs/release-*.md。
+正式发行：0.0.4（本分支离线定制版，基于上游基线 10.4.3）；上游历史发行与验收边界见 docs/release-*.md。
 
-本软件（Murphy短剧 / murphy-drama，基于红果短剧下载器 hongguo-downloader）是基于他人开源项目的**修改版本**。
+本软件（Murphy短剧 / hongguo-drama-fork，基于红果短剧下载器 hongguo-downloader）是基于他人开源项目的**修改版本**。
 依照 GNU General Public License v3.0 第 5(a) 条，特此声明如下。
 
 一、上游项目

@@ -6,11 +6,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { normalizePolicy, setPolicy } = require('./source-policy');
 
-const DEFAULT_URL = 'https://raw.githubusercontent.com/Murphy-sud/murphy-drama/main/source-packs/hongguo-playback.pack.json';
+const DEFAULT_URL = 'https://raw.githubusercontent.com/Murphy-sud/hongguo-drama-fork/main/source-packs/hongguo-playback.pack.json';
 const MIRRORS = Object.freeze([
   DEFAULT_URL,
-  'https://cdn.jsdelivr.net/gh/Murphy-sud/murphy-drama@main/source-packs/hongguo-playback.pack.json',
-  'https://fastly.jsdelivr.net/gh/Murphy-sud/murphy-drama@main/source-packs/hongguo-playback.pack.json',
+  'https://cdn.jsdelivr.net/gh/Murphy-sud/hongguo-drama-fork@main/source-packs/hongguo-playback.pack.json',
+  'https://fastly.jsdelivr.net/gh/Murphy-sud/hongguo-drama-fork@main/source-packs/hongguo-playback.pack.json',
 ]);
 const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000;
 const MAX_PACK_BYTES = 256 * 1024;
@@ -178,7 +178,7 @@ function createSourcePackService({
         const response = await request(url, {
           timeout: 8000, responseType: 'json', maxContentLength: MAX_PACK_BYTES,
           maxBodyLength: 1024, maxRedirects: 0, decompress: false,
-          headers: { Accept: 'application/json', 'Accept-Encoding': 'identity', 'User-Agent': 'murphy-drama-source-pack/2' },
+          headers: { Accept: 'application/json', 'Accept-Encoding': 'identity', 'User-Agent': 'hongguo-drama-fork-source-pack/2' },
         });
         const data = typeof response.data === 'string' ? JSON.parse(response.data) : response.data;
         return parsePack(data, 'remote', keyring, now);

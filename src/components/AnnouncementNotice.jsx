@@ -6,7 +6,7 @@ import useDialogKeyboard from './useDialogKeyboard';
 import './AnnouncementNotice.css';
 
 const PURCHASE_URL = 'https://vipai.pro/';
-const FEEDBACK_URL = 'https://github.com/Murphy-sud/murphy-drama/issues';
+const FEEDBACK_URL = 'https://github.com/Murphy-sud/hongguo-drama-fork/issues';
 const FEEDBACK_EMAIL = 'jaoktom@outlook.com';
 const COMMAND_LINE_RE = /^(?:xattr|chmod|sudo|spctl|codesign|brew|open)\s+\S+/;
 

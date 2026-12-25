@@ -1,5 +1,5 @@
 # Murphy Drama Windows update target.
 provider: github
 owner: Murphy-sud
-repo: murphy-drama
-updaterCacheDirName: murphy-drama-updater
+repo: hongguo-drama-fork
+updaterCacheDirName: hongguo-drama-fork-updater

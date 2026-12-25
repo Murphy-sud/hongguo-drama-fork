@@ -22,7 +22,7 @@ for (const flags of [{ prerelease: true }, { draft: true }]) {
 }
 const pkg = require('../package.json');
 const lock = require('../package-lock.json');
-assert.equal(pkg.version, '0.0.3', 'Current source release target must be 0.0.3');
+assert.equal(pkg.version, '0.0.4', 'Current source release target must be 0.0.4');
 const effectiveBuildVersion = pkg.build.buildVersion ?? pkg.version;
 assert.equal(
   effectiveBuildVersion,
@@ -278,5 +278,5 @@ for (const tag of ['v10.4.3', '10.4.3']) assert.equal(availableRelease({ tag_nam
 assert.equal(availableRelease({ tag_name: 'v0.0.4' }, '0.0.3').version, '0.0.4');
 assert.equal(availableRelease({ tag_name: 'v0.0.10' }, '0.0.9').version, '0.0.10');
 assert.equal(availableRelease({ tag_name: 'v0.0.10' }, '0.0.10'), null);
-console.log(`PASS ${checks} version pairs, equivalent versions, invalid versions and unpublished releases (0.0.3 target)`);
+console.log(`PASS ${checks} version pairs, equivalent versions, invalid versions and unpublished releases (0.0.4 target)`);
 

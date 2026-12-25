@@ -5,7 +5,7 @@ const path = require('node:path');
 const pkg = require('../package.json');
 const root = path.resolve(__dirname, '..');
 const releaseVersion = pkg.version.replace(/^(\d+\.\d+)\.0$/, '$1');
-const setupName = `murphy-drama-${releaseVersion}-win-x64-setup.exe`;
+const setupName = `hongguo-drama-fork-${releaseVersion}-win-x64-setup.exe`;
 const previousRelease = {
   version: '1.80.0',
   url: 'https://github.com/jackotom/hongguo-drama/releases/download/v1.80/hongguo-downloader-1.80.0-win-x64-setup.exe',
@@ -19,7 +19,7 @@ function checkConfig() {
   assert.equal(lock.version, pkg.version);
   assert.equal(lock.packages[''].version, pkg.version);
   assert.equal(pkg.dependencies['electron-updater'], '6.8.9');
-  assert.deepEqual(pkg.build.publish, { provider: 'github', owner: 'Murphy-sud', repo: 'murphy-drama' });
+  assert.deepEqual(pkg.build.publish, { provider: 'github', owner: 'Murphy-sud', repo: 'hongguo-drama-fork' });
   assert.equal(pkg.build.nsis.artifactName.replace('${version}', pkg.version).replace('${ext}', 'exe'), setupName);
   assert.equal(pkg.build.portable.artifactName.replace('${version}', pkg.version), '${productName}-' + releaseVersion + '-便携版.${ext}');
   assert.equal(pkg.build.mac, undefined, 'Windows-only fork must not define macOS targets');

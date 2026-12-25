@@ -55,7 +55,7 @@ function macFixture() {
   assert.equal(f.updater.disableDifferentialDownload, true);
   assert.equal(f.updater.feed.provider, 'github');
   assert.equal(f.updater.feed.owner, 'Murphy-sud');
-  assert.equal(f.updater.feed.repo, 'murphy-drama');
+  assert.equal(f.updater.feed.repo, 'hongguo-drama-fork');
   assert.equal(f.controller.install().success, false);
   const first = f.controller.download('1.81');
   const duplicate = f.controller.download('1.81');

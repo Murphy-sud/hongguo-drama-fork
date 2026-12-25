@@ -7,8 +7,8 @@ const { spawn } = require('node:child_process');
 const { availableRelease } = require('./app-update');
 const { PORTABLE_MARKER } = require('./portable-data');
 
-const RELEASE_API_BASE = 'https://api.github.com/repos/Murphy-sud/murphy-drama/releases/tags';
-const RELEASE_LATEST_API = 'https://api.github.com/repos/Murphy-sud/murphy-drama/releases/latest';
+const RELEASE_API_BASE = 'https://api.github.com/repos/Murphy-sud/hongguo-drama-fork/releases/tags';
+const RELEASE_LATEST_API = 'https://api.github.com/repos/Murphy-sud/hongguo-drama-fork/releases/latest';
 const ALLOWED_DOWNLOAD_HOSTS = new Set([
   'api.github.com',
   'github.com',

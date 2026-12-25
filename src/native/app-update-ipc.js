@@ -183,8 +183,8 @@ function registerAppUpdateIpc({
         }
       };
       const checkLatest = async () => {
-        const apiUrl = 'https://api.github.com/repos/Murphy-sud/murphy-drama/releases/latest';
-        const webUrl = 'https://github.com/Murphy-sud/murphy-drama/releases/latest';
+        const apiUrl = 'https://api.github.com/repos/Murphy-sud/hongguo-drama-fork/releases/latest';
+        const webUrl = 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/latest';
         const apiHeaders = { Accept: 'application/vnd.github+json', 'User-Agent': 'Murphy-Drama-Update-Check' };
         const webHeaders = { Accept: 'application/json', 'User-Agent': 'Murphy-Drama-Update-Check' };
         if (getSessionFetch()) {
@@ -200,13 +200,13 @@ function registerAppUpdateIpc({
           if (!webRes) throw new Error('Session fetch unavailable');
           if (webRes.status === 302) {
             const loc = webRes.headers?.get?.('location') || '';
-            const tag = /^https:\/\/github\.com\/Murphy-sud\/murphy-drama\/releases\/tag\/(v?\d+\.\d+(?:\.\d+)?)$/.exec(loc);
+            const tag = /^https:\/\/github\.com\/Murphy-sud\/hongguo-drama-fork\/releases\/tag\/(v?\d+\.\d+(?:\.\d+)?)$/.exec(loc);
             if (!tag) throw new Error('Unexpected update redirect');
             return { data: { tag_name: tag[1] } };
           }
           if (webRes.ok) {
             if (webRes.url && webRes.url !== webUrl
-              && !/^https:\/\/github\.com\/Murphy-sud\/murphy-drama\/releases\/tag\/v?\d+\.\d+(?:\.\d+)?$/.test(webRes.url)) {
+              && !/^https:\/\/github\.com\/Murphy-sud\/hongguo-drama-fork\/releases\/tag\/v?\d+\.\d+(?:\.\d+)?$/.test(webRes.url)) {
               throw new Error('Unexpected update redirect');
             }
             const text = await webRes.text();
@@ -224,7 +224,7 @@ function registerAppUpdateIpc({
           validateStatus: status => status === 200 || status === 302,
         }).then(response => {
           if (response.status !== 302) return response;
-          const tag = /^https:\/\/github\.com\/Murphy-sud\/murphy-drama\/releases\/tag\/(v?\d+\.\d+(?:\.\d+)?)$/.exec(response.headers.location || '');
+          const tag = /^https:\/\/github\.com\/Murphy-sud\/hongguo-drama-fork\/releases\/tag\/(v?\d+\.\d+(?:\.\d+)?)$/.exec(response.headers.location || '');
           if (!tag) throw new Error('Unexpected update redirect');
           return { data: { tag_name: tag[1] } };
         }));
@@ -245,7 +245,7 @@ function registerAppUpdateIpc({
     if (IS_PREVIEW || !mainWindow || event.sender !== mainWindow.webContents || getCurrentSettings().app_updates_enabled === false) {
       return { success: false, error: '更新信息已失效，请稍后重试' };
     }
-    try { await shell.openExternal(getLatestAppRelease()?.url || 'https://github.com/Murphy-sud/murphy-drama/releases/latest'); return { success: true }; }
+    try { await shell.openExternal(getLatestAppRelease()?.url || 'https://github.com/Murphy-sud/hongguo-drama-fork/releases/latest'); return { success: true }; }
     catch { return { success: false, error: '无法打开浏览器，请稍后重试' }; }
   });
   ipcMain.handle('open-download-page', async event => {

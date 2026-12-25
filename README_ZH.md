@@ -1,19 +1,20 @@
 <p align="center">
-  <img src="build/icon.png" alt="Murphy短剧桌面版图标" width="104" height="104">
+  <img src="build/icon.png" alt="Hongguo Drama Fork 桌面版图标" width="104" height="104">
 </p>
 
-<h1 align="center">Murphy短剧 · 桌面版</h1>
+<h1 align="center">Hongguo Drama Fork · 桌面版</h1>
+<p align="center"><code>hongguo-drama-fork</code> · 应用显示名：Murphy短剧 / Murphy Drama</p>
 
 <p align="center">
   <strong>Windows 桌面客户端：短剧发现、播放、下载、合并、抖音网页与界面视觉自定义。</strong>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Murphy-sud/murphy-drama/releases/latest"><img alt="进入 GitHub 附件页" src="docs/assets/btn-download-github-zh.svg" height="54"></a>
+  <a href="https://github.com/Murphy-sud/hongguo-drama-fork/releases/latest"><img alt="进入 GitHub 附件页" src="docs/assets/btn-download-github-zh.svg" height="54"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/Murphy-sud/murphy-drama/releases/latest"><img alt="最新公开版本" src="https://img.shields.io/github/v/release/Murphy-sud/murphy-drama?style=flat-square&color=c8383d"></a>
+  <a href="https://github.com/Murphy-sud/hongguo-drama-fork/releases/latest"><img alt="最新公开版本" src="https://img.shields.io/github/v/release/Murphy-sud/hongguo-drama-fork?style=flat-square&color=c8383d"></a>
   <img alt="平台：Windows x64" src="https://img.shields.io/badge/platform-Windows_x64-4b5563?style=flat-square">
   <img alt="基于 Hongguo Drama" src="https://img.shields.io/badge/fork-hongguo--drama-55746b?style=flat-square">
   <a href="LICENSE"><img alt="GPL-3.0 许可证" src="https://img.shields.io/badge/license-GPL--3.0-555555?style=flat-square"></a>
@@ -25,7 +26,7 @@
 
 > **原项目出处与作者**
 >
-> **Murphy短剧（Murphy Drama）** 是由 **Murphy**（[@Murphy-sud](https://github.com/Murphy-sud)）维护的修改版本，基于 **[@jackotom](https://github.com/jackotom)** 的原项目 **[jackotom/hongguo-drama](https://github.com/jackotom/hongguo-drama)**（基线 v10.4.3）。
+> **Hongguo Drama Fork（hongguo-drama-fork / Murphy短剧 / Murphy Drama）** 是由 **Murphy**（[@Murphy-sud](https://github.com/Murphy-sud)）维护的修改版本，基于 **[@jackotom](https://github.com/jackotom)** 的原项目 **[jackotom/hongguo-drama](https://github.com/jackotom/hongguo-drama)**（基线 v10.4.3）。
 > 原项目继续基于 **[327044572/hongguo-downloader](https://github.com/327044572/hongguo-downloader)** 与 **[zhenyong97/hongguo-downloader](https://github.com/zhenyong97/hongguo-downloader)**；时间轴弹幕实现参考了 **[dawei233/hongguo-drama](https://github.com/dawei233/hongguo-drama)**（GPL-3.0）。
 > 原项目作者、社区贡献者与第三方许可完整保留在 [NOTICE](NOTICE)、[CONTRIBUTORS.md](CONTRIBUTORS.md) 与 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。本分支继续遵循 **GPL-3.0** 许可。
 
@@ -35,10 +36,10 @@
 
 本分支当前仅发布 **Windows x64** 版本。上游 macOS / Linux 相关源码仍保留在仓库中以便参考与兼容，但不属于本分支发行产物。
 
-- **GitHub 发布页：** [最新 Release](https://github.com/Murphy-sud/murphy-drama/releases/latest)
+- **GitHub 发布页：** [最新 Release](https://github.com/Murphy-sud/hongguo-drama-fork/releases/latest)
 - 安装包类型：
-  - Windows NSIS 安装版：`murphy-drama-0.0.3-win-x64-setup.exe`
-  - 单文件便携版：`Murphy短剧-0.0.3-便携版.exe`
+  - Windows NSIS 安装版：`hongguo-drama-fork-0.0.4-win-x64-setup.exe`
+  - 单文件便携版：`Murphy短剧-0.0.4-便携版.exe`
   - 目录直跑便携 ZIP
 
 Windows 可执行文件未签名；如遇 Microsoft Defender SmartScreen 提示，选择 **「更多信息」→「仍要运行」** 即可。
@@ -115,7 +116,7 @@ node scripts/check-renderer-security.cjs
 
 ## 出处、致谢与许可
 
-- 当前分支：[Murphy-sud/murphy-drama](https://github.com/Murphy-sud/murphy-drama)，维护者 Murphy
+- 当前分支：[Murphy-sud/hongguo-drama-fork](https://github.com/Murphy-sud/hongguo-drama-fork)，维护者 Murphy
 - 原项目：[jackotom/hongguo-drama](https://github.com/jackotom/hongguo-drama)，作者 [@jackotom](https://github.com/jackotom)
 - 最早上游：[327044572/hongguo-downloader](https://github.com/327044572/hongguo-downloader)
 - Mac 移植直接基础：[zhenyong97/hongguo-downloader](https://github.com/zhenyong97/hongguo-downloader)

@@ -66,7 +66,7 @@ test('shouldUse checks codesign stderr and skips self-replace for Developer ID b
   }
 });
 
-function createFakeMacApp(dir, { name = 'Murphy短剧.app', bundleId = 'io.github.murphy-sud.murphy-drama', version = '8.7.0', marker = 'old' }) {
+function createFakeMacApp(dir, { name = 'Murphy短剧.app', bundleId = 'io.github.murphy-sud.hongguo-drama-fork', version = '8.7.0', marker = 'old' }) {
   const appDir = path.join(dir, name);
   const macosDir = path.join(appDir, 'Contents', 'MacOS');
   const resourcesDir = path.join(appDir, 'Contents', 'Resources');

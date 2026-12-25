@@ -1,10 +1,10 @@
-# Murphy短剧（Murphy Drama）原项目与新增功能记录
+# hongguo-drama-fork（Murphy Drama）原项目与新增功能记录
 
 本文档用于区分「原项目」与「本分支新增/修改功能」，方便后续同步上游或继续迭代。
 
-当前分支：**Murphy短剧 / Murphy Drama**
+当前分支项目名：**hongguo-drama-fork**（应用显示名：**Murphy短剧 / Murphy Drama**）
 维护者：Murphy（https://github.com/Murphy-sud）
-仓库：https://github.com/Murphy-sud/murphy-drama
+仓库：https://github.com/Murphy-sud/hongguo-drama-fork
 当前发行：仅 Windows x64
 
 原项目：**jackotom/hongguo-drama**（作者 jackotom）及其更早上游/贡献者完整保留在 `NOTICE`、`CONTRIBUTORS.md`、`THIRD-PARTY-NOTICES.md` 和 README 中。
@@ -14,7 +14,7 @@
 - 基线提交：`510326a`（`baseline: upstream v10.4.3 snapshot`）
 - 基线版本：红果短剧 `10.4.3`
 - 本工作区是在该基线上维护的 Murphy短剧 定制分支。
-- 项目改名：原红果短剧 / Hongguo Drama 分支改名为 **Murphy短剧 / Murphy Drama**，包名 `murphy-drama`，仓库 `Murphy-sud/murphy-drama`。
+- 项目改名：原红果短剧 / Hongguo Drama 分支改名为 **Murphy短剧 / Murphy Drama**，包名 `hongguo-drama-fork`，仓库 `Murphy-sud/hongguo-drama-fork`。
 - 发行范围：本分支仅发布 **Windows x64** 版本；原项目跨平台源码保留用于兼容参考，不再作为本分支的发行目标。
 - 原项目出处与作者保留：`jackotom/hongguo-drama`（作者 jackotom）、`327044572/hongguo-downloader`、`zhenyong97/hongguo-downloader`、`dawei233/hongguo-drama`（弹幕参考）与全部 `CONTRIBUTORS.md` 贡献者仍完整列于 README、NOTICE、CONTRIBUTORS.md 与 THIRD-PARTY-NOTICES.md。
 - 通过以下命令可查看本工作区相对原项目的完整差异：
@@ -115,7 +115,7 @@ git status --short
 ### 3.5 侧边栏底部作者信息
 
 - 侧边栏底部左侧从原项目名称改为：`关于作者Murphy`
-- 右侧保留版本号显示，例如 `v0.0.3`
+- 右侧保留版本号显示，例如 `v0.0.4`
 
 ## 4. 文件清单
 
@@ -168,7 +168,7 @@ git status --short
 
 ### 4.3 名称与发行范围整理
 
-- 应用名改为 **Murphy短剧 / Murphy Drama**，包名 `murphy-drama`，发布仓库 `Murphy-sud/murphy-drama`。
+- 应用名改为 **Murphy短剧 / Murphy Drama**，包名 `hongguo-drama-fork`，发布仓库 `Murphy-sud/hongguo-drama-fork`。
 - 更新应用内标题、侧边栏品牌、托盘/窗口标题、搜索标题、安装包名与安装向导名称。
 - 应用更新检查、公告、源策略包、反馈入口改为指向当前仓库。
 - 当前仅提供 Windows x64 发行配置；README 仅展示 Windows 下载；移除了自动同步旧下载页以及 macOS / Linux / Docker / 四平台资产汇总工作流。
