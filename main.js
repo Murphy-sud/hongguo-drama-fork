@@ -8040,6 +8040,7 @@ function createWindow() {
       titleBarStyle: 'hiddenInset',
       trafficLightPosition: { x: 20, y: 18 },
     } : {}),
+    ...(process.platform !== 'darwin' ? { icon: path.join(__dirname, 'build', 'icon.png') } : {}),
     autoHideMenuBar: true,
     backgroundColor: '#f5f6fa',
     webPreferences: {

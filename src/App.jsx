@@ -17,6 +17,7 @@ import VisualStyle from './components/VisualStyle';
 import useStealthWindow from './components/useStealthWindow';
 import './components/StealthWindow.css';
 import UpdateCenter from './components/UpdateCenter';
+import appIcon from './assets/app-icon.png';
 import AnnouncementNotice from './components/AnnouncementNotice';
 import DramaFeed from './components/DramaFeed';
 import ImmersiveFeed from './components/ImmersiveFeed';
@@ -433,7 +434,7 @@ export default function App({ platformPages = {} }) {
       <aside className="sidebar" aria-label={t("主导航")}>
         <div className="sidebar-window-drag" aria-hidden="true" />
         <div className="sidebar-brand" title={t(appInfo?.appName || 'Murphy短剧')}>
-          <div className="logo"><Play size={21} /></div>
+          <div className="logo"><img src={appIcon} alt="" /></div>
           <div className="sidebar-brand-copy"><div className="brand-text">{t(appInfo?.appName || 'Murphy短剧')}</div><div className="brand-sub">{t(appInfo?.preview ? '独立体验 · 本机保存' : '每一集，都值得期待')}</div></div>
         </div>
         <nav className="sidebar-menu">

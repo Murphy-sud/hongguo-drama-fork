@@ -3770,7 +3770,7 @@
   "重新下载 v{0}": "Tải lại v{0}",
   "发现新版本 v{0}": "Đã có phiên bản mới v{0}",
   "当前已是最新版本 v{0}": "Hiện đã là phiên bản mới nhất v{0}",
-  "从 GitHub 最新发行版或镜像源下载 Windows x64 更新包，可自定义下载位置并使用本地代理。": "Tải gói cập nhật Windows x64 từ bản phát hành GitHub mới nhất hoặc máy chủ phản chiếu, có thể tự chọn thư mục lưu và dùng proxy cục bộ.",
+  "从 GitHub 或国内镜像源下载最新 Windows x64 更新包，可自定义下载位置并使用本地代理。": "Tải gói cập nhật Windows x64 mới nhất từ GitHub hoặc máy chủ phản chiếu trong nước, có thể tự chọn thư mục lưu và dùng proxy cục bộ.",
   "正在检查 GitHub 最新发行版并测速镜像源…": "Đang kiểm tra bản phát hành GitHub mới nhất và đo tốc độ máy chủ phản chiếu…",
   "当前版本 v{0} · 最新版本 v{1}": "Phiên bản hiện tại v{0} · Mới nhất v{1}",
   "可升级": "Có bản cập nhật",

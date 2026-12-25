@@ -454,7 +454,7 @@ export default function UpdateCenter({ active = false, currentVersion = '', onSt
         <Download size={22} />
         <div>
           <h2>{t('检查更新')}</h2>
-          <p className="page-description">{t('从 GitHub 最新发行版或镜像源下载 Windows x64 更新包，可自定义下载位置并使用本地代理。')}</p>
+          <p className="page-description">{t('从 GitHub 或国内镜像源下载最新 Windows x64 更新包，可自定义下载位置并使用本地代理。')}</p>
         </div>
       </div>
 

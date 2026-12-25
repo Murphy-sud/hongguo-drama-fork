@@ -1,6 +1,6 @@
 {
   "name": "hongguo-drama-fork",
-  "version": "0.0.11",
+  "version": "0.0.12",
   "description": "Murphy短剧播放与下载（Windows 桌面版，基于红果短剧开源项目）",
   "main": "main.js",
   "license": "GPL-3.0",
@@ -81,7 +81,7 @@
       "build/icon.png",
       "build/sdk-playback/**/*"
     ],
-    "artifactName": "hongguo-drama-fork-0.0.11-${os}-${arch}.${ext}",
+    "artifactName": "hongguo-drama-fork-0.0.12-${os}-${arch}.${ext}",
     "win": {
       "files": [
         "build/sdk-playback/win32-${arch}/hongguo-sdk-playback.exe"
@@ -94,7 +94,7 @@
           ]
         }
       ],
-      "icon": "build/icon.png",
+      "icon": "build/icon.ico",
       "requestedExecutionLevel": "asInvoker",
       "extraResources": [
         {
@@ -128,7 +128,7 @@
       ]
     },
     "portable": {
-      "artifactName": "${productName}-0.0.11-便携版.${ext}"
+      "artifactName": "${productName}-0.0.12-便携版.${ext}"
     },
     "nsis": {
       "oneClick": false,
@@ -136,7 +136,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Murphy短剧下载器",
-      "artifactName": "hongguo-drama-fork-0.0.11-win-x64-setup.${ext}"
+      "artifactName": "hongguo-drama-fork-0.0.12-win-x64-setup.${ext}"
     },
     "publish": {
       "provider": "github",

@@ -74,6 +74,7 @@ async function mount(file, api, props = {}, storage = null) {
       if (spec === '../i18n' || spec === './i18n') return { t: require('../i18n/translator.mjs').formatMessage, useLanguage() {}, getLanguage: () => 'zh-CN', translateMetric: text => text };
       if (spec === 'react-dom') return { createPortal: children => children };
       if (spec.endsWith('.css')) return {};
+      if (/\.(?:png|jpe?g|webp|gif|svg)$/i.test(spec)) return spec;
       if (spec.startsWith('.')) {
         const base = path.resolve(path.dirname(resolved), spec);
         const hit = [base, `${base}.js`, `${base}.jsx`, `${base}.mjs`, `${base}.cjs`].find(candidate => fs.existsSync(candidate) && fs.statSync(candidate).isFile());

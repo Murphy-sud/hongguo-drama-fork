@@ -2597,7 +2597,7 @@
   "重新下载 v{0}": "Download v{0} again",
   "发现新版本 v{0}": "New version v{0} available",
   "当前已是最新版本 v{0}": "You are on the latest version v{0}",
-  "从 GitHub 最新发行版或镜像源下载 Windows x64 更新包，可自定义下载位置并使用本地代理。": "Download the latest Windows x64 release from GitHub or mirrors, with custom save location and optional local proxy.",
+  "从 GitHub 或国内镜像源下载最新 Windows x64 更新包，可自定义下载位置并使用本地代理。": "Download the latest Windows x64 update package from GitHub or domestic mirrors, with custom save location and optional local proxy.",
   "正在检查 GitHub 最新发行版并测速镜像源…": "Checking the latest GitHub release and testing mirrors…",
   "当前版本 v{0} · 最新版本 v{1}": "Current v{0} · Latest v{1}",
   "可升级": "Update available",

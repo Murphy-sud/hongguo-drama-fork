@@ -15,10 +15,14 @@ on:
         description: Build and archive only; skip all functional, media, unit and platform acceptance checks
         type: boolean
         default: false
+      release_tag:
+        description: Optional GitHub Release tag to upload assembled Windows assets to
+        type: string
+        default: ''
   push:
     branches: ['windows/**']
 permissions:
-  contents: read
+  contents: write
   actions: read
 jobs:
   media:
@@ -263,6 +267,29 @@ jobs:
         with:
           name: windows-release-candidate
           path: dist/windows-release/
+      - name: Upload assembled Windows assets to GitHub Release
+        if: ${{ inputs.release_tag != '' }}
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          $tag = $env:RELEASE_TAG.Trim()
+          if (-not $tag) { throw 'release_tag is required for release upload' }
+          $repo = "${{ github.repository }}"
+          $files = @(Get-ChildItem -LiteralPath 'dist/windows-release' -File | Sort-Object Name | ForEach-Object { $_.FullName })
+          if ($files.Count -eq 0) { throw 'No Windows release assets were assembled' }
+          $existing = gh release view $tag --repo $repo --json tagName 2>$null
+          if ($LASTEXITCODE -ne 0 -or -not $existing) {
+            $pkg = Get-Content package.json -Raw | ConvertFrom-Json
+            $title = "$($pkg.version)（修复已知问题）"
+            gh release create $tag @files --repo $repo --title $title --notes "Windows x64 安装版与便携版；原项目与贡献者署名见 README/NOTICE。" --draft
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          } else {
+            gh release upload $tag @files --repo $repo --clobber
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          Write-Output "PASS uploaded $($files.Count) assets to release $tag"
       - uses: actions/upload-artifact@v4
         if: ${{ always() && !inputs.build_only }}
         with:
